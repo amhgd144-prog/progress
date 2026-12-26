@@ -25,8 +25,8 @@ p { line-height:1.5 }
 <main>
 <figure id="map"><img src="illustrative-map-v2.png" width="1254" alt="Front and rear muscle map"></figure>
 <div>
-<small>SETLOG DUO · STUDY 03</small>
-<h1>Upper back</h1>
+<small>SETLOG DUO · STUDY 04</small>
+<h1>Shoulder blades and torso</h1>
 <div class="detail">
   <figure><img src="illustrative-map-v2.png" alt="Original stacked bands"></figure>
   <figure id="revision"><img src="illustrative-map-v2.png" alt="Revised paired regions"></figure>
@@ -38,30 +38,45 @@ p { line-height:1.5 }
 </div>
 </main>
 <script>
-// Share the same three bilateral regions between the full map and the close-up.
-function drawBack(target, viewBox) {
-  const paths = {
-    traps:'M0 148C23 147 20 178 49 194C68 206 95 214 115 231Q103 234 94 239C64 231 26 238 0 212Z',
-    mid:'M0 212C26 238 64 231 94 239Q81 246 83 263C55 264 31 284 0 305Z',
-    lowerTraps:'M0 305C31 284 55 264 83 263C62 285 70 319 57 337C38 363 16 374 0 405Z'
-  }
-  const half = Object.entries(paths).map(([key,d]) =>
-    `<path data-muscle="${key}" d="${d}"/>`).join('')
+// Shared curves keep the shoulder blade, deltoid and trapezius edges aligned.
+// The thin teres major contour is separate from the rotator cuff.
+const back = [
+  ['traps','M0 148C23 147 20 178 49 194C68 206 95 214 115 231L94 239C64 231 26 238 0 212Z'],
+  ['mid','M0 212C26 238 64 231 94 239Q79 252 62 265Q37 270 0 306Z'],
+  ['lowerTraps','M0 306Q37 270 62 265C58 299 61 312 53 335C42 364 16 378 0 408Z'],
+  ['rear','M62 265Q79 252 94 239Q113 229 126 234C150 244 174 287 169 334Q147 317 129 309Q110 299 101 279Q94 265 62 265Z'],
+  ['cuff','M62 265Q94 265 101 279L108 291C87 294 75 311 58 318Q59 292 62 265Z','#91acc3'],
+  ['cuff','M58 318C75 311 87 294 108 291L118 302C95 304 81 322 53 335Z','#91acc3'],
+  [null,'M53 335C81 322 95 304 118 302L129 309L126 328Q99 349 53 335Z','#7999b3'],
+  ['lats','M53 335Q99 349 126 328C123 422 63 450 46 530Q39 491 24 451C12 417 14 392 27 376Q46 355 53 335Z'],
+  ['spine','M0 408Q15 383 26 376C11 399 16 425 24 451L17 551L0 566Z','#89a6be'],
+  ['ql','M24 451Q39 491 46 530L17 551Z','#a1b9cc'],
+  ['oblique','M94 430Q59 475 46 530L93 522Q101 508 94 433Z','#91acc3']
+]
+const front = [
+  ['oblique','M104 350Q103 393 94 446C90 476 106 511 98 530L39 574Q54 529 56 490Q56 443 60 406L60 369Z','#89a6be'],
+  ['serratus','M105 347Q88 361 59 367Q74 371 78 382L104 369Z M104 369Q84 376 65 389Q76 390 80 401L102 390Z M102 390Q81 397 64 410Q75 412 78 423L99 411Z M99 411Q78 419 62 432Q73 433 76 445L95 433Z','#91acc3']
+]
+function paired(regions,center) {
+  const half = regions.map(([key,d,fill='#60849f']) =>
+    `<path ${key ? 'data-muscle="'+key+'"' : ''} fill="${fill}" d="${d}"/>`).join('')
+  return `<g transform="translate(${center} 0)">${half}<g transform="scale(-1 1)">${half}</g></g>`
+}
+function drawMap(target, viewBox) {
   document.getElementById(target).insertAdjacentHTML('beforeend',
-    `<svg viewBox="${viewBox}" aria-label="Paired upper traps, mid back and lower traps">
-      <g transform="translate(890.5 0)" fill="#60849f" stroke="white" stroke-linejoin="round" stroke-width="4">
-        ${half}<g transform="scale(-1 1)">${half}</g>
-      </g>
+    `<svg viewBox="${viewBox}" aria-label="Revised shoulders and torso"
+       stroke="white" stroke-linejoin="round" stroke-width="4">
+      ${paired(back,890.5)}${target === 'map' ? paired(front,359) : ''}
     </svg>`)
 }
-drawBack('map','0 0 1254 1254')
-drawBack('revision','680 120 420 340')
+drawMap('map','0 0 1254 1254')
+drawMap('revision','680 120 420 340')
 // Landmark coordinates in the 1254 px artwork, mirrored around each figure's center.
 const points = {
   upper:[315,254], chest:[303,316], serratus:[277,386],
-  front:[235,265], side:[186,301], rear:[762,261],
+  front:[235,265], side:[186,301], rear:[758,269],
   traps:[860,204], lowerTraps:[872,350], mid:[850,251],
-  lats:[819,397], spine:[879,476], ql:[860,512], cuff:[797,317],
+  lats:[819,397], spine:[879,476], ql:[860,512], cuff:[813,285],
   biceps:[209,381], brach:[169,513], triceps:[739,380],
   flex:[198,484], ext:[695,516], grip:[141,645],
   abs:[331,435], oblique:[281,519], hip:[301,594],
@@ -72,7 +87,7 @@ const points = {
 const notes = {
   ql:'Deep muscle. The small area next to each spinal erector is an approximate projection.',
   grip:'The hand is a proxy for grip. The finger flexors also involve the forearm.',
-  cuff:'The rear shoulder marks the group. Some rotator cuff muscles are hidden.',
+  cuff:'The two lighter areas on each shoulder blade represent infraspinatus and teres minor. The strip beneath is teres major, outside the cuff.',
   hip:'The front hip crease represents the group, including deeper muscles.',
   mid:'The paired areas between the shoulder blades represent mid back.',
   brach:'The outer forearm marks the brachioradialis. The same group includes brachialis in the upper arm.',

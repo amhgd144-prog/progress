@@ -6,9 +6,15 @@
 <style>
 * { box-sizing:border-box }
 body { margin:0; background:#eef2f7; color:#172841; font:15px system-ui,sans-serif }
-main { margin:auto; max-width:1100px; padding:16px; display:grid; gap:20px; grid-template-columns:1fr 290px }
+main { margin:auto; max-width:1100px; padding:16px; display:grid; gap:20px; grid-template-columns:1fr minmax(330px,42%) }
 figure { margin:0; position:relative; align-self:start; border-radius:18px; overflow:hidden }
 img { width:100%; display:block }
+.detail { display:grid; grid-template-columns:1fr 1fr; background:white; border-radius:12px; margin:12px 0; text-align:center; font-weight:600; font-size:13px; overflow:hidden; padding:8px 0 }
+.detail figure { aspect-ratio:420/340; border-radius:0 }
+.detail img { width:298.5714%; position:absolute; left:-161.905%; top:-35.294% }
+.detail figure + figure { border-left:1px solid #eef2f7 }
+svg { position:absolute; inset:0; width:100%; height:100% }
+
 i { position:absolute; width:clamp(9px,1.5vw,16px); aspect-ratio:1; border-radius:50%; background:#ff762e; border:2px solid white; box-shadow:0 0 0 1px #673515; transform:translate(-50%,-50%) }
 small { color:#235faf; font-weight:700; letter-spacing:1.5px }
 h1 { font-size:25px; margin:6px 0 18px }
@@ -17,21 +23,44 @@ p { line-height:1.5 }
 @media(max-width:760px) { main { grid-template-columns:1fr } h1 { font-size:20px } }
 </style>
 <main>
-<figure><img src="illustrative-map-v2.png" width="1254" alt="Front and rear muscle map"></figure>
+<figure id="map"><img src="illustrative-map-v2.png" width="1254" alt="Front and rear muscle map"></figure>
 <div>
-<small>SETLOG DUO · STUDY 02</small>
-<h1>Muscle placement</h1>
+<small>SETLOG DUO · STUDY 03</small>
+<h1>Upper back</h1>
+<div class="detail">
+  <figure><img src="illustrative-map-v2.png" alt="Original stacked bands"></figure>
+  <figure id="revision"><img src="illustrative-map-v2.png" alt="Revised paired regions"></figure>
+  <span>Previous</span><span>Revised</span>
+</div>
 <label>Review 30 groups<select><option value="">Unmarked artwork</option></select></label>
 <p aria-live="polite"></p>
 <p>Dots mark proposed locations on both sides. Several shapes can belong to one group. The final tap areas are still under review.</p>
 </div>
 </main>
 <script>
+// Share the same three bilateral regions between the full map and the close-up.
+function drawBack(target, viewBox) {
+  const paths = {
+    traps:'M0 148C23 147 20 178 49 194C68 206 95 214 115 231Q103 234 94 239C64 231 26 238 0 212Z',
+    mid:'M0 212C26 238 64 231 94 239Q81 246 83 263C55 264 31 284 0 305Z',
+    lowerTraps:'M0 305C31 284 55 264 83 263C62 285 70 319 57 337C38 363 16 374 0 405Z'
+  }
+  const half = Object.entries(paths).map(([key,d]) =>
+    `<path data-muscle="${key}" d="${d}"/>`).join('')
+  document.getElementById(target).insertAdjacentHTML('beforeend',
+    `<svg viewBox="${viewBox}" aria-label="Paired upper traps, mid back and lower traps">
+      <g transform="translate(890.5 0)" fill="#60849f" stroke="white" stroke-linejoin="round" stroke-width="4">
+        ${half}<g transform="scale(-1 1)">${half}</g>
+      </g>
+    </svg>`)
+}
+drawBack('map','0 0 1254 1254')
+drawBack('revision','680 120 420 340')
 // Landmark coordinates in the 1254 px artwork, mirrored around each figure's center.
 const points = {
   upper:[315,254], chest:[303,316], serratus:[277,386],
   front:[235,265], side:[186,301], rear:[762,261],
-  traps:[860,204], lowerTraps:[872,350], mid:[850,286],
+  traps:[860,204], lowerTraps:[872,350], mid:[850,251],
   lats:[819,397], spine:[879,476], ql:[860,512], cuff:[797,317],
   biceps:[209,381], brach:[169,513], triceps:[739,380],
   flex:[198,484], ext:[695,516], grip:[141,645],
@@ -45,7 +74,7 @@ const notes = {
   grip:'The hand is a proxy for grip. The finger flexors also involve the forearm.',
   cuff:'The rear shoulder marks the group. Some rotator cuff muscles are hidden.',
   hip:'The front hip crease represents the group, including deeper muscles.',
-  mid:'The central band represents mid back. The bands above and below it share borders with the traps.',
+  mid:'The paired areas between the shoulder blades represent mid back.',
   brach:'The outer forearm marks the brachioradialis. The same group includes brachialis in the upper arm.',
   shin:'Use the outer front of the shin. The inner calf silhouette belongs to a different group.'
 }
@@ -85,6 +114,9 @@ const labels = {
 const menu = document.querySelector('select')
 for (const [key,name] of Object.entries(labels)) menu.add(new Option(name,key))
 menu.onchange = () => {
+  document.querySelectorAll('[data-muscle]').forEach(path => {
+    path.style.fill = path.dataset.muscle === menu.value ? '#206fea' : ''
+  })
   document.querySelectorAll('i').forEach(dot=>dot.remove())
   document.querySelector('p').textContent = notes[menu.value] || ''
   if (!menu.value) return
@@ -94,7 +126,7 @@ menu.onchange = () => {
     const dot = document.createElement('i')
     dot.style.left = left/1254*100+'%'
     dot.style.top = y/1254*100+'%'
-    document.querySelector('figure').append(dot)
+    document.getElementById('map').append(dot)
   }
 }
 </script>

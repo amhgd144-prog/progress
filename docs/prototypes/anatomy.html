@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Setlog Duo · Anatomy studies</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#edf0f5; color:#172233; font:14px system-ui,sans-serif }
+main { max-width:1180px; margin:auto; padding:28px 16px }
+header,footer { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:14px }
+small,h2 { text-transform:uppercase; font:bold 11px system-ui; letter-spacing:1.6px }
+small { color:#2060c6 }
+h1 { font-size:28px; letter-spacing:-1px; margin:4px 0 }
+nav { display:flex; padding:4px; background:#dfe4ec; border-radius:12px }
+button { border:0; border-radius:9px; background:none; font:600 14px system-ui; padding:9px 16px; color:inherit; cursor:pointer }
+[aria-pressed=true] { background:white; box-shadow:0 1px 5px #17223319 }
+section { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:18px 0 }
+article { background:var(--paper); border-radius:16px; padding:16px 0; --paper:white; --base:#d7dfe9; --line:#8393a7; --shade:#223e60; --shine:white }
+.dark { --paper:#16191f; --base:#404956; --line:#728198; --shade:#000817; --shine:#c3d8f8; color:#edf3ff }
+h2 { margin:0 18px 14px }
+.pair { display:flex; gap:8px; justify-content:center; text-align:center }
+figure { margin:0; width:48% }
+svg { width:100%; max-height:340px; display:block; margin-bottom:8px }
+figcaption,footer { font-size:12px; opacity:.8 }
+i { display:inline-block; width:10px; height:10px; border-radius:3px; margin:0 5px 0 8px }
+.flat .detail { display:none }
+@media(max-width:760px) { section { grid-template-columns:1fr } }
+</style>
+<main>
+<header>
+<div><small>Setlog Duo &nbsp; / &nbsp; 2.0.2</small><h1>Anatomy studies</h1></div>
+<nav aria-label="Drawing style"><button aria-pressed="true">01 &nbsp; Sculpted</button><button aria-pressed="false">02 &nbsp; Flat</button></nav>
+</header>
+<section></section>
+<footer>
+<span>30 groups · Sample colors only · Lower back shows approximate QL placement.</span>
+<span><i style="background:#206fea"></i>Primary <i style="background:#88c4ff"></i>Secondary <i style="background:#d99932"></i>Stabilizer</span>
+</footer>
+</main>
+<script>
+// Original half-figures, in a shared coordinate system. Each key can have multiple contours.
+const outline = 'M0 32H12Q10 51 17 53L38 61Q56 61 59 88Q66 98 68 119Q69 126 74 134Q80 143 81 157L86 179L74 183L57 151Q54 146 54 139L42 104Q39 117 34 129Q31 141 36 159C43 176 46 201 45 222Q45 241 39 264L38 283Q37 290 41 306C47 331 36 348 35 372L36 380L26 381Q26 358 20 340Q15 327 17 313L18 295Q14 287 14 276C8 254 2 240 3 216L0 204Z'
+const head = 'M0 5C13 5 18 13 17 26Q20 24 18 32L15 35Q14 41 10 44L5 48Q3 49 0 49'
+const limbs = {
+  side:'M37 61C54 59 60 75 59 91Q54 83 50 81Q46 68 37 61Z',
+  grip:'M74 183L86 179Q90 183 94 192L100 205Q100 209 97 206L91 196L97 211Q97 215 94 212L87 198L92 215Q91 218 89 215L83 199L86 214Q85 217 83 214L78 199L75 194L73 201Q70 204 70 200L71 190Z',
+  soleus:'M20 318Q30 328 28 360C25 344 17 338 20 318ZM41 311Q44 328 34 358Q33 333 41 311Z'
+}
+const front = {
+  ...limbs,
+  upper:'M1 67Q16 62 32 64L46 82C32 74 19 73 1 84Z',
+  chest:'M1 85C16 75 32 74 46 83L40 94Q35 107 17 103Q2 102 1 96Z',
+  front:'M33 63Q47 62 52 79L55 96L45 81Z',
+  biceps:'M46 86C57 90 63 109 60 123C53 123 46 108 45 99Z',
+  brach:'M56 93Q67 102 67 126L62 130Q65 111 56 93ZM68 127C81 143 78 155 84 177Q71 151 63 138Z',
+  flex:'M54 126Q62 128 69 145L81 179L75 181Q53 149 54 126Z',
+  serratus:'M26 104L41 96L39 107L33 112L38 110L35 119L29 123L34 122L32 128L22 134Z',
+  oblique:'M20 136L32 129Q30 145 35 156L19 169Q16 159 20 136Z',
+  abs:'M1 105Q9 101 22 105L21 117Q19 121 1 119ZM1 122Q12 120 21 122L19 134Q15 138 1 136ZM1 139Q12 137 18 139L16 151Q13 155 1 153ZM1 156Q10 154 16 156Q16 174 6 187L1 190Z',
+  hip:'M17 173L34 158Q31 175 16 199L10 191Z',
+  outer:'M36 160Q45 183 44 210L32 180Z',
+  inner:'M1 202L10 193Q19 205 19 224L11 254Q1 236 1 202Z',
+  quads:'M30 178C42 194 48 224 40 252Q38 267 32 272L25 259Q35 218 30 178ZM29 181C33 211 30 242 24 261C19 237 17 206 29 181ZM18 203Q19 242 24 264L22 278Q7 272 14 248Z',
+  calf:'M18 300Q25 306 24 333Q14 331 17 313Z',
+  shin:'M34 294Q45 309 37 337L31 369Q27 355 30 328Z'
+}
+const back = {
+  ...limbs,
+  traps:'M1 41L11 40Q10 53 37 61C21 63 12 79 1 84Z',
+  mid:'M1 85Q13 80 28 69Q25 92 16 101L1 110Z',
+  lowerTraps:'M1 111Q12 106 21 99Q15 122 1 137Z',
+  rear:'M28 71Q43 53 51 80L54 94Q47 84 39 83Z',
+  cuff:'M28 73L45 86Q40 94 21 98Z',
+  triceps:'M45 87C61 91 66 105 67 124L61 116L55 130Q43 107 45 87Z',
+  ext:'M55 134L61 124Q79 131 80 157L85 178L75 181Q61 154 55 134Z',
+  lats:'M22 99Q37 96 43 90C43 119 30 132 12 145L10 132Z',
+  spine:'M1 139L9 128Q15 149 10 172L2 183Z',
+  ql:'M13 146L25 136L25 156L13 162Z',
+  oblique:'M26 135L34 126Q31 142 36 158L27 155Z',
+  outer:'M15 165Q28 153 36 160Q43 170 43 194Q35 175 15 165Z',
+  glutes:'M2 183L14 166C39 174 48 202 34 211Q19 216 2 204Z',
+  inner:'M2 206L17 213Q8 227 10 251Q2 237 2 206Z',
+  hams:'M18 214Q32 216 42 206C48 232 37 262 36 282L27 254ZM17 216C6 234 15 261 20 282L26 253Z',
+  calf:'M20 286C30 292 31 317 26 333C13 332 16 309 20 286ZM35 286Q48 310 34 327Q25 320 30 300Z'
+}
+const lines = [
+  'M25 396L26 392M31 396L31 392M36 395L35 392M39 394L38 391M10 43Q10 53 2 64M4 65L26 61M5 94Q25 99 39 89M48 93Q49 108 57 116M58 137L75 173M22 176Q6 172 1 191M34 207Q42 233 34 254M19 280Q25 272 34 279L31 291L25 294L20 289ZM23 300L28 351M26 374L33 370M77 188L86 186',
+  'M25 390Q31 394 36 390M5 47Q9 59 24 63M6 94L20 82M24 93L38 86M18 126Q34 110 37 101M50 94L56 115M64 134L80 171M6 193Q23 210 36 201M37 218Q37 237 32 254M21 279L33 292M34 280L24 292M21 301L23 321M31 337L31 372M77 188L86 186'
+]
+const heat = ['','badfff','86c3fe','499eff','2477eb','094bc0']
+const modes = {
+  Neutral:{},
+  Heatmap:{upper:3,chest:5,front:4,side:2,serratus:1,biceps:3,brach:2,abs:1,quads:4,calf:2,
+    rear:3,traps:2,mid:4,lowerTraps:3,cuff:1,lats:5,triceps:4,glutes:3,hams:2,soleus:1},
+  Assignment:{upper:'206fea',chest:'88c4ff',front:'88c4ff',triceps:'88c4ff',cuff:'d99932',abs:'d99932'}
+}
+function figure(name, colors, id) {
+  const posterior = name === 'Back'
+  const regions = Object.entries(posterior ? back : front).map(([key,d]) => {
+    const color = heat[colors[key]] || colors[key]
+    return `<path data-muscle="${key}" fill="${color ? '#'+color : 'var(--base)'}" d="${d}"/>
+      <path class="detail" pointer-events="none" fill="url(#g${id})" stroke="none" d="${d}"/>`
+  }).join('')
+  const foot = posterior ? 'M26 371Q24 382 21 388L23 396Q29 400 36 396L41 394L37 381L35 370' :
+    'M26 371Q25 383 21 391Q19 399 26 399L41 397Q47 395 42 390L36 380L35 370'
+  const skull = posterior ? head.replace("Q14 41 10 44L5 48Q3 49 0 49","Q12 42 0 42") : head
+  const half = `<path d="${outline}"/><path d="${foot}"/>
+    ${regions}
+    <path class="detail" pointer-events="none" d="${lines[+posterior]}" fill="none" stroke="var(--line)" opacity=".7" stroke-width=".85"/>`
+  return `<figure><svg viewBox="-104 0 208 406" aria-label="${name}">
+    <defs><linearGradient id="g${id}" x2="100%" y2="30%">
+      <stop stop-color="var(--shade)" stop-opacity=".16"/>
+      <stop offset=".43" stop-color="var(--shine)" stop-opacity=".12"/>
+      <stop offset=".8" stop-color="var(--shade)" stop-opacity=".07"/>
+      <stop offset="1" stop-color="var(--shade)" stop-opacity=".23"/>
+    </linearGradient></defs>
+    <g stroke-linejoin="round" stroke-linecap="round" fill="var(--base)">
+      <g stroke="var(--line)" stroke-width="2.6" opacity=".65">
+        <path d="${outline} ${foot} ${limbs.grip}"/><path transform="scale(-1 1)" d="${outline} ${foot} ${limbs.grip}"/>
+      </g>
+      <g stroke="var(--paper)" stroke-width="1.05">
+        ${half}<g transform="scale(-1 1)">${half}</g>
+      </g>
+      <g stroke="var(--line)" stroke-width="1">
+        <path d="${skull}"/><path transform="scale(-1 1)" d="${skull}"/>
+      </g>
+    </g></svg><figcaption>${name}</figcaption></figure>`
+}
+document.querySelector('section').innerHTML = ['', 'dark'].flatMap(theme =>
+  Object.entries(modes).map(([mode, colors]) =>
+    `<article class="${theme}"><h2>${mode}</h2><div class="pair">${['Front','Back'].map(name =>
+      figure(name, colors, theme+mode+name)).join('')}</div></article>`
+  )).join('')
+const controls = document.querySelectorAll('button')
+controls.forEach((button,index) => button.onclick = () => {
+  document.body.classList.toggle('flat', index === 1)
+  controls.forEach(item => item.setAttribute('aria-pressed',item === button))
+})
+</script>
+</html>

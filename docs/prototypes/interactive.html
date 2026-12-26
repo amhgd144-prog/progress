@@ -6,7 +6,7 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#17273d;background:#edf1f6;font:14px/1.45 system-ui,sans-serif}
-main{max-width:1040px;margin:auto;padding:24px 16px}
+main{max-width:1200px;margin:auto;padding:24px 16px}
 header,.row,nav,.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 header,.row{justify-content:space-between}
 h1,h2,p{margin:0}
@@ -19,7 +19,12 @@ button:hover,select:hover{border-color:#206fea}
 section{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
 article{color:var(--map-ink);background:var(--map-surface);border-radius:19px;padding:16px;border:1px solid #71829928}
 .tag{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;opacity:.75}
-.canvas{height:340px;margin:12px auto}
+.canvas{width:100%;aspect-ratio:1120/1254;max-height:540px;margin:12px auto}
+.canvas.single{aspect-ratio:560/1254;max-height:min(78vh,820px)}
+.canvas svg{overflow:hidden}
+.views{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--map-body)}
+.views button{background:transparent;color:inherit;border:none;min-height:34px;padding:6px 9px;font-size:13px}
+.views [aria-pressed=true]{background:var(--map-surface);box-shadow:0 1px 4px #0002;border-radius:8px}
 .legend{font-size:12px;justify-content:center;min-height:32px}
 i{display:inline-block;background:var(--swatch);width:13px;height:13px;border-radius:4px;vertical-align:-2px;margin-right:5px}
 .legend button{background:transparent;color:inherit;border:1px solid transparent;font-size:12px;padding:6px;min-height:34px}
@@ -34,16 +39,15 @@ details p{margin:12px 0}
 input{width:34px;height:34px;border:none;background:none;cursor:pointer}
 @media(max-width:730px){
  section{grid-template-columns:1fr}
- main{padding:14px 12px}
- article{padding:12px 8px}
+ main{padding:14px 8px}
+ article{padding:12px 4px}
  .row{padding:0 6px}
- .canvas{height:auto;aspect-ratio:1120/1254;max-height:340px}
  .legend{gap:4px}
  .tools select{flex-basis:100%}
 }
 </style>
 <main>
-<header><div><small>SETLOG DUO &nbsp; / &nbsp; STUDY 05</small><h1>Interactive muscle map</h1></div>
+<header><div><small>SETLOG DUO &nbsp; / &nbsp; STUDY 06</small><h1>Interactive muscle map</h1></div>
 <nav><button id="reset">Reset sample</button><button id="customize">Edit themes</button></nav></header>
 <section></section>
 <div class="tools">
@@ -57,7 +61,7 @@ input{width:34px;height:34px;border:none;background:none;cursor:pointer}
 <button id="css">Save both themes as CSS</button>
 </details>
 <details><summary>How to use this study</summary>
-<p>Tap a heatmap region to inspect its sample intensity. Choose a role on either assignment map, then tap a muscle to assign it. Repeat the same role to clear it. Both themes share the same sample data. The group menu provides keyboard access and an alternative for small regions.</p>
+<p>Switch to Front or Back to enlarge one figure. Tap a heatmap region to inspect its sample intensity. Choose a role on either assignment map, then tap a muscle to assign it. Repeat the same role to clear it. Both themes share the same sample data. The group menu provides keyboard access and an alternative for small regions.</p>
 <p>Grip is represented by the hands. The lower back shows an approximate projection of quadratus lumborum. This standalone study never reads or changes workout data.</p>
 </details>
 </main>
@@ -73,7 +77,8 @@ const defaults = {
 }
 const palettes = structuredClone(defaults)
 const sample = {upper:4,chest:5,side:2,front:3,biceps:2,brach:1,abs:2,quads:4,calf:2,soleus:1,
-  traps:2,mid:4,lowerTraps:3,lats:5,cuff:1,rear:2,triceps:4,glutes:4,hams:3,spine:1}
+  traps:2,mid:4,lowerTraps:3,lats:5,cuff:1,rear:2,triceps:4,glutes:4,hams:3,spine:1,
+  flex:3,ext:2,outer:3}
 const initial = {mid:0,lats:0,biceps:1,rear:1,lowerTraps:1,grip:2,abs:2,spine:2}
 let assignment = {...initial}, role = 0, selected = ''
 const cards = []
@@ -110,7 +115,8 @@ for(const theme of Object.keys(defaults)){
     const card=document.createElement('article')
     const mode=edit?'Assignment':'Heatmap'
     card.dataset.theme=theme.toLowerCase()
-    card.innerHTML='<div class="row"><h2>'+mode+'</h2><span class="tag">'+theme+'</span></div>'+
+    card.innerHTML='<div class="row"><div><span class="tag">'+theme+'</span><h2>'+mode+'</h2></div>'+
+      '<div class="views" role="group" aria-label="Figure view"></div></div>'+
       '<div class="canvas"></div><div class="legend"></div><output></output>'
     document.querySelector('section').append(card)
     const legend=card.querySelector('.legend')
@@ -122,6 +128,17 @@ for(const theme of Object.keys(defaults)){
     })
     else legend.innerHTML='Low '+[1,2,3,4,5].map(n=>swatch('heat'+n)).join('')+' High'
     const map=mount(card.querySelector('.canvas'),{select:key=>choose(key,edit)})
+    for(const view of ['Both','Front','Back']){
+      const button=document.createElement('button')
+      button.textContent=view
+      button.setAttribute('aria-pressed',view==='Both')
+      button.onclick=()=>{
+        card.querySelectorAll('.views button').forEach(b=>b.setAttribute('aria-pressed',b===button))
+        card.querySelector('.canvas').classList.toggle('single',view!=='Both')
+        map.show(view.toLowerCase())
+      }
+      card.querySelector('.views').append(button)
+    }
     cards.push({map,card,theme,edit,mode})
   }
 }
@@ -151,11 +168,13 @@ function update(theme){
 }
 function exportMap({map,mode,theme}){
   const svg=map.svg.cloneNode(true)
-  svg.setAttribute('width',1120)
-  svg.setAttribute('height',1254)
+  svg.setAttribute('viewBox','0 0 1120 1254')
+  svg.setAttribute('aria-label','Front and back muscle map')
+  svg.setAttribute('width',2240)
+  svg.setAttribute('height',2508)
   svg.style.cssText='background:var(--map-surface)'
   for(const [name,value] of vars(theme)) svg.style.setProperty(name,value)
-  svg.querySelectorAll('path').forEach(node=>node.style.removeProperty('cursor'))
+  svg.querySelectorAll('path').forEach(node=>node.removeAttribute('style'))
   save('setlog-'+theme+'-'+mode+'.svg',new XMLSerializer().serializeToString(svg),'image/svg+xml')
 }
 for(const theme of Object.keys(palettes)){

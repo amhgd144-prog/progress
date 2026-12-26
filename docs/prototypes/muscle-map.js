@@ -33,19 +33,17 @@ const labels = {
   "shin": "Tibialis anterior"
 }
 // Shared curves keep the shoulder blade, deltoid and trapezius edges aligned.
-// The thin teres major contour is separate from the rotator cuff.
+// Simplify the posterior shoulder to two selectable cuff shapes above the lat.
 const back = [
   ['traps','M0 148C23 147 20 178 49 194C68 206 95 214 115 231L94 239C64 231 26 238 0 212Z'],
   ['mid','M0 212C26 238 64 231 94 239Q79 252 62 265Q37 270 0 306Z'],
   ['lowerTraps','M0 306Q37 270 62 265C58 299 61 312 53 335C42 364 16 378 0 408Z'],
   ['rear','M62 265Q79 252 94 239Q113 229 126 234C150 244 174 287 169 334Q147 317 129 309Q110 299 101 279Q94 265 62 265Z'],
-  ['cuff','M62 265Q94 265 101 279L108 291C87 294 75 311 58 318Q59 292 62 265Z'],
-  ['cuff','M58 318C75 311 87 294 108 291L118 302C95 304 81 322 53 335Z'],
-  [null,'M53 335C81 322 95 304 118 302L129 309L126 328Q99 349 53 335Z'],
-  ['lats','M53 335Q99 349 126 328C123 422 63 450 46 530Q39 491 24 451C12 417 14 392 27 376Q46 355 53 335Z'],
+  ['cuff','M62 265Q94 265 101 279L112 295Q85 299 57 326Q60 306 62 265Z M57 326Q85 299 112 295L129 309Q110 340 53 335Z'],
+  ['lats','M53 335Q110 340 129 309C130 416 63 450 46 530Q39 491 24 451C12 417 14 392 27 376Q46 355 53 335Z'],
   ['spine','M0 408Q15 383 26 376C11 399 16 425 24 451L17 551L0 566Z'],
   ['ql','M24 451Q39 491 46 530L17 551Z'],
-  ['oblique','M94 430Q59 475 46 530L93 522Q101 508 94 433Z']
+  ['oblique','M94 425Q59 475 46 530L97 519Q102 498 94 425Z']
 ]
 const front = [
   ['oblique','M104 350Q103 393 94 446C90 476 106 511 98 530L39 574Q54 529 56 490Q56 443 60 406L60 369Z'],
@@ -55,47 +53,51 @@ const front = [
 // Coordinates in Study 04 units, relative to each figure's midline.
 const head = 'M0 19C38 19 58 49 52 88Q67 82 55 116Q52 126 45 126Q43 149 18 168Q0 178 -18 168Q-43 149 -45 126Q-52 126 -55 116Q-67 82 -52 88C-58 49 -38 19 0 19Z'
 const occiput = 'M0 19C38 19 58 49 52 88Q67 82 55 116Q52 126 45 126Q43 153 32 169Q0 121 -32 169Q-43 153 -45 126Q-52 126 -55 116Q-67 82 -52 88C-58 49 -38 19 0 19Z'
-const hands = 'M201 604L232 601Q247 610 256 630L264 655Q263 665 254 659L242 643L246 693Q243 706 237 697L231 664L232 709Q226 721 222 709L218 669L216 715Q210 724 206 714L205 665L201 698Q193 707 191 695C191 660 183 631 201 604Z'
+// Slightly cupped hand. The thumb follows the radial border of the forearm.
+const hands = 'M185 592L222 583Q226 595 238 605L255 632C258 639 252 643 247 639L233 623Q231 630 234 644L238 675Q238 686 230 682L220 646L224 687Q222 697 214 691L208 649L209 682Q205 694 199 685L196 647L195 670Q190 680 186 671L182 637Q180 621 185 605Z'
+const knee = 'M47 843Q68 834 91 843C93 867 83 889 68 889Q47 883 47 843Z'
+const forearmEdge = 'M139 426C130 491 169 523 185 592'
+const radialEdge = 'L222 583C211 519 230 478 187 419'
 const common = [
-  [null,'M0 171L39 140L43 199L122 238L168 309L184 417Q219 472 222 603L193 609L142 439L123 322L86 395L87 524L0 610Z'],
+  [null,'M0 171L39 140L43 199L122 238L168 309L187 419L139 447L120 335L87 409L88 524L0 610Z'],
   ['grip',hands],
-  ['side','M124 231C166 235 195 292 170 347L160 335Q172 268 124 231Z']
-
+  ['side','M112 231C165 226 198 289 173 349L150 325Q158 268 112 231Z']
 ]
 front.unshift(...common)
 back.unshift(...common)
 front.push(
-  [null,'M0 584L93 523Q120 628 119 694L100 839Q92 870 110 934L88 1138H49L34 939Q48 892 26 804L5 636L0 650Z'],
-  ['traps','M39 178Q51 200 112 228L51 236Z'],
+  [null,'M0 584L93 523Q120 628 119 694L100 839Q92 870 110 934L88 1138H49L27 939Q45 883 26 804L5 636L0 650Z'],
+  ['traps','M39 178Q51 200 112 228L43 239Z'],
   [null,'M39 151Q22 172 9 248L42 232Z'],
-  ['upper','M1 279C-3 239 55 220 101 272C69 258 27 264 1 279Z'],
+  ['upper','M1 280C-1 235 60 219 85 241L102 272C70 256 15 265 1 280Z'],
   ['chest','M1 280C15 265 70 256 102 272L130 308Q103 382 14 361Q1 358 1 337Z'],
   ['front','M84 239Q132 210 151 265Q177 306 161 344C120 313 122 280 84 239Z'],
   ['lats','M113 338Q104 369 104 405Q123 384 113 338Z'],
-  ['biceps','M129 311C166 330 184 410 166 444C142 458 107 362 129 311Z'],
-  ['brach','M172 341Q200 377 185 431L176 422Q178 379 165 350Z M181 430C206 469 195 512 201 604L189 605Q188 538 157 503Z'],
-  ['flex','M137 435Q178 469 187 527L151 496Q136 476 137 435Z M143 485Q190 521 191 605L181 605Q173 566 155 541Z M187 426Q227 459 232 602L213 603Q211 555 197 533Q195 460 187 426Z'],
+  ['biceps','M129 309C166 331 173 384 166 438L139 426Q111 382 129 309Z'],
+  ['brach','M154 333Q196 350 187 419L166 438Q173 376 154 333Z'],
+  ['flex',forearmEdge+'L203 587C188 527 201 478 166 438Z'],
+  ['brach','M166 438C201 478 188 527 203 587'+radialEdge+'Z'],
   ['abs','M1 362Q9 355 51 370Q67 379 57 424L1 414Z M1 416L56 425L53 466L1 463Z M1 464L53 467L49 507L1 508Z M1 508L48 508Q39 553 15 584L1 588Z'],
-  ['hip','M41 634L28 609L79 549Z'],
-  ['outer','M82 540Q117 583 126 660Q89 606 82 540Z'],
-  ['inner','M1 645L28 606Q51 634 22 758Q1 682 1 645Z'],
-  ['quads','M81 548C59 613 31 668 73 778C115 721 107 634 81 548Z M87 569Q146 666 120 784L90 845C59 802 99 757 100 698Z M42 635C41 713 92 805 43 849Q-1 817 42 635Z M71 777L88 844L49 844Z'],
-  [null,'M50 850Q64 839 88 850Q88 887 67 890Q48 889 50 850Z'],
-  ['shin','M95 889C130 945 110 1013 83 1128Q75 995 95 889Z'],
-  ['calf','M46 898Q7 957 56 1060Q62 955 46 898Z'],
-  ['soleus','M28 995Q57 1054 57 1129L51 1126Z M117 968L90 1128H82Z'],
+  ['hip','M19 594L69 548Q65 597 38 649Z'],
+  ['outer','M69 548L97 521C123 549 130 599 127 660Q92 602 69 548Z'],
+  ['inner','M1 640L19 594L38 649L22 772Q1 712 1 640Z'],
+  ['quads','M69 548Q26 691 72 779C105 697 100 610 69 548Z M69 548Q92 602 127 660Q145 770 91 843L72 779C105 697 100 610 69 548Z M38 649Q44 734 72 779L47 843Q5 820 38 649Z M72 779L91 843H47Z'],
+  [null,knee],
+  ['shin','M95 881Q118 918 117 966Q109 1034 83 1128H69Q62 979 95 881Z'],
+  ['calf','M40 883Q19 924 24 968Q33 1022 56 1057Q68 969 40 883Z'],
+  ['soleus','M24 968Q33 1022 56 1057L54 1128Q29 1011 24 968Z M117 966Q121 1012 91 1128H83Q109 1034 117 966Z'],
   [null,'M49 1128H91Q90 1156 101 1175Q128 1219 90 1221L52 1225Q35 1225 46 1180Z']
 )
 back.push(
-  [null,'M0 554L92 543L114 649L98 865L109 931L90 1156H52L30 943L36 881L14 772L0 639Z'],
-  ['triceps','M130 309Q195 337 187 426L172 390Q183 478 146 430Q113 380 130 309Z'],
-  ['ext','M185 427Q204 452 212 498L200 605L186 605Q189 542 157 500Z M145 443Q165 460 157 500Q176 525 186 605H177Q142 546 145 443Z M212 498Q228 536 231 601L200 605Z'],
-  ['outer','M38 536Q95 495 111 579Q85 546 38 536Z M102 588Q143 648 116 762L100 667Z'],
-  ['glutes','M1 606C1 541 88 497 112 587C142 696 1 688 1 632Z'],
-  ['inner','M4 647Q21 665 54 669L27 794Q11 743 4 647Z'],
-  ['hams','M54 669C56 734 17 764 26 841L44 882Q76 847 54 669Z M54 669Q99 669 106 652Q109 717 86 782L77 882Q50 866 54 669Z M106 652C128 718 101 810 86 863L86 782Q109 717 106 652Z'],
-  ['calf','M51 882Q8 949 56 1031C80 1017 81 897 51 882Z M88 881C130 958 114 993 84 1028C64 1008 68 909 88 881Z'],
-  ['soleus','M24 968Q33 1006 56 1031Q49 1104 53 1158C42 1121 25 1014 24 968Z M115 971Q111 1048 89 1155Q94 1094 84 1028Z'],
+  [null,'M0 554L92 543L115 649L93 832Q80 861 103 918L90 1156H52L24 943Q40 887 30 854L20 772L0 639Z'],
+  ['triceps','M129 309Q188 330 187 419Q166 454 139 426Q113 378 129 309Z'],
+  ['ext',forearmEdge+radialEdge+'Q166 454 139 426Z'],
+  ['outer','M17 550L46 530L97 519Q132 550 123 628C93 602 72 579 17 550Z'],
+  ['glutes','M1 603Q1 572 17 550C72 579 93 602 123 628Q112 682 54 669Q18 664 4 647Z'],
+  ['inner','M4 647Q18 664 54 669L26 787Q11 743 4 647Z'],
+  ['hams','M54 669L26 787Q19 832 43 863C56 842 65 789 54 669Z M54 669Q112 682 123 628Q81 746 78 862Q59 841 59 788Q61 744 54 669Z M123 628Q137 753 78 862Q81 746 123 628Z'],
+  ['calf','M47 876Q21 912 23 964Q29 1007 56 1031C80 1017 78 900 47 876Z M85 874Q115 917 112 973Q105 1007 84 1028C64 1008 68 909 85 874Z'],
+  ['soleus','M23 964Q29 1007 56 1031L53 1158Q25 1057 23 964Z M112 973Q115 1048 89 1155L84 1028Q105 1007 112 973Z'],
   [null,'M52 1152H90C110 1212 98 1226 73 1226Q34 1227 52 1152Z']
 )
 
@@ -105,11 +107,12 @@ function mount(host, {select, names=labels} = {}) {
   const svg = document.createElementNS(ns,'svg')
   svg.setAttribute('viewBox','0 0 1120 1254')
   svg.setAttribute('aria-label','Front and back muscle map')
-  svg.style.cssText = 'display:block;width:100%;height:100%;background:var(--map-surface,var(--surface,#fff))'
+  svg.style.cssText = 'display:block;width:100%;height:100%;overflow:hidden;background:var(--map-surface,var(--surface,#fff))'
   const regions = new Map()
   function path(d, transform, key, view) {
     const node = document.createElementNS(ns,'path')
     node.setAttribute('d',d)
+    node.setAttribute('data-view',view)
     node.setAttribute('transform',transform)
     node.setAttribute('stroke-linejoin','round')
     if (key) {
@@ -117,7 +120,6 @@ function mount(host, {select, names=labels} = {}) {
       title.textContent = names[key]
       node.append(title)
       node.setAttribute('data-muscle',key)
-      node.setAttribute('data-view',view)
       node.style.cursor = 'pointer'
       // A thicker selection outline must not steal a tap from the next muscle.
       node.setAttribute('pointer-events','visibleFill')
@@ -126,7 +128,7 @@ function mount(host, {select, names=labels} = {}) {
     } else {
       node.setAttribute('fill','var(--map-body,#d3d9e1)')
       node.setAttribute('pointer-events','none')
-      if (d===head || d.startsWith('M50 850')) {
+      if (d===head || d===knee) {
         node.setAttribute('stroke','var(--map-surface,var(--surface,#fff))')
         node.setAttribute('stroke-width',4)
       }
@@ -139,7 +141,15 @@ function mount(host, {select, names=labels} = {}) {
     for (const [key,d] of parts) {
       for (const sign of [-1,1]) path(d,move+' scale('+sign+' 1)',key,view)
     }
-    path(view==='front' ? head : occiput,move)
+    path(view==='front' ? head : occiput,move,null,view)
+  }
+  function show(view='both') {
+    const both = view==='both'
+    svg.setAttribute('viewBox',both ? '0 0 1120 1254' : view==='front' ? '0 0 560 1254' : '560 0 560 1254')
+    svg.setAttribute('aria-label',both ? 'Front and back muscle map' : view+' muscle map')
+    for (const node of svg.children) {
+      node.style.display = both || node.dataset.view===view ? '' : 'none'
+    }
   }
   function paint({color=()=>null, selected}={}) {
     for (const [key,nodes] of regions) {
@@ -157,7 +167,7 @@ function mount(host, {select, names=labels} = {}) {
   })
   paint()
   host.replaceChildren(svg)
-  return {svg,paint}
+  return {svg,paint,show}
 }
 window.SetlogMuscleMap = {mount,labels}
 })()

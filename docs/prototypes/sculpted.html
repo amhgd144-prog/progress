@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Setlog Duo · Sculpted · Study 02</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#edf0f5; color:#172233; font:14px system-ui,sans-serif }
+main { max-width:1180px; margin:auto; padding:28px 16px }
+header,footer { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:14px }
+small,h2 { text-transform:uppercase; font:bold 11px system-ui; letter-spacing:1.6px }
+small { color:#2060c6 }
+h1 { font-size:28px; letter-spacing:-1px; margin:4px 0 }
+nav { display:flex; padding:4px; background:#dfe4ec; border-radius:12px }
+button { border:0; border-radius:9px; background:none; font:600 14px system-ui; padding:9px 16px; color:inherit; cursor:pointer }
+[aria-pressed=true] { background:white; box-shadow:0 1px 5px #17223319 }
+section { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:18px 0 }
+article { background:var(--paper); border-radius:16px; padding:16px 0; --paper:white; --base:#c2cedc; --line:#526982; --shade:#223e60; --shine:white }
+.dark { --paper:#16191f; --base:#61738a; --line:#aac1de; --shade:#000817; --shine:#c3d8f8; color:#edf3ff }
+h2 { margin:0 18px 14px }
+.pair { display:flex; gap:8px; justify-content:center; text-align:center }
+figure { margin:0; width:48% }
+svg { width:100%; max-height:340px; display:block; margin-bottom:8px }
+figcaption,footer { font-size:12px; opacity:.8 }
+i { display:inline-block; width:10px; height:10px; border-radius:3px; margin:0 5px 0 8px }
+aside svg { max-height:750px }
+aside { margin-top:18px }
+aside article { padding:28px 0 }
+aside figcaption { font:600 11px system-ui; letter-spacing:2px; text-transform:uppercase }
+aside .pair { max-width:860px; margin:auto }
+@media(min-width:761px) { aside { background:white; border-radius:16px } }
+@media(max-width:760px) { section { grid-template-columns:1fr } }
+</style>
+<main>
+<header>
+<div><small>Setlog Duo &nbsp; / &nbsp; 2.0.2</small><h1>Sculpted · Study 02</h1></div>
+<nav aria-label="Plate background"><button aria-pressed="true">Light</button><button aria-pressed="false">Dark</button></nav>
+</header>
+<aside></aside>
+<section></section>
+<footer>
+<span>30 groups · Sample colors only · Lower back shows approximate QL placement.</span>
+<span><i style="background:#206fea"></i>Primary <i style="background:#88c4ff"></i>Secondary <i style="background:#d99932"></i>Stabilizer</span>
+</footer>
+</main>
+<script>
+
+// Paired superficial views. The same coordinates anchor the joints in both views.
+const body = 'M0 36H12C11 55 15 54 32 62C53 60 58 73 59 90C65 99 67 109 67 120L69 130C80 144 78 162 85 181L74 185C67 165 55 155 54 138C53 125 44 118 43 102C41 116 33 128 33 140C32 155 39 164 40 180C44 198 48 216 44 238C43 252 37 263 38 275Q40 284 37 294C37 302 44 309 42 326C40 343 33 355 35 370L35 371H23C24 363 21 349 17 336C12 322 17 309 17 298C17 289 12 287 13 274C12 257 3 246 3 225Q3 211 0 204'
+const hands = [
+  'M74 184L84 181Q86 185 90 189L97 198Q98 202 94 200L89 196L97 210Q97 214 94 211L87 200L92 215Q91 219 89 215L83 201L87 218Q85 221 83 217L78 202L81 216Q79 219 77 215L73 199Q70 188 74 184Z',
+  'M74 184L84 181L91 195L97 207Q97 211 94 208L89 200L94 214Q93 218 90 214L85 201L89 217Q88 221 85 218L81 203L83 216Q81 219 79 216L75 198L72 204Q69 206 69 202L71 192Z'
+]
+const feet = [
+  'M23 370L23 380C23 387 17 393 20 398Q22 401 27 399Q31 401 34 398Q38 399 40 397Q46 397 44 392L36 379L35 370',
+  'M23 370Q25 381 20 392Q19 396 24 396Q29 400 35 397L42 396Q45 393 41 389L36 380L35 370'
+]
+const common = {
+  side:'M36 63C53 61 60 77 59 96Q56 90 51 87C51 77 45 68 36 63Z',
+  soleus:'M16 323C16 340 24 344 26 363C26 350 26 342 22 333ZM41 316C43 333 34 343 32 365C31 347 33 337 41 316Z'
+}
+const front = {
+  ...common, grip:hands[0],
+  front:'M32 65C48 65 52 78 53 95C46 90 38 80 32 65Z',
+  upper:'M1 72Q12 66 30 65Q35 70 43 84C31 79 17 76 1 86Z',
+  chest:'M1 87C18 77 27 79 44 85C39 89 40 99 30 103C21 107 2 105 1 98Z',
+  biceps:'M45 89C53 96 61 100 61 118Q61 124 58 128C48 122 42 109 45 89Z',
+  brach:'M55 92C64 99 68 115 64 127L61 132C65 116 61 103 55 92ZM66 121C78 141 77 152 83 179C77 164 70 151 63 141Q60 135 66 121Z',
+  flex:'M53 125C63 131 70 154 79 181L75 182C66 163 52 153 53 125Z',
+  serratus:'M23 105Q36 103 42 94L40 104L29 111ZM23 113L40 105L37 114L28 119ZM22 121L37 115L34 124L26 128Z',
+  oblique:'M21 107L27 111L22 112L26 119L20 120L25 130L34 125C30 141 37 152 33 161L16 174Q14 161 18 142Z',
+  abs:'M1 109Q7 103 20 107L19 120Q8 118 1 121ZM1 123Q8 120 19 122L17 137Q7 134 1 137ZM1 139Q8 136 17 139L15 153Q11 156 1 154ZM1 156Q11 158 14 155C14 172 15 184 2 194Z',
+  hip:'M15 176L34 162C30 176 24 184 13 194L8 189Z',
+  outer:'M36 163Q42 180 42 201Q35 188 31 179Z',
+  inner:'M1 202L9 191C24 201 14 223 10 254Q4 244 4 222ZM11 191L26 184Q16 201 16 219Q17 199 11 191Z',
+  quads:'M31 181C49 206 47 245 34 267L29 271C38 234 29 208 31 181ZM29 183C29 205 39 228 25 263C14 239 18 207 29 183ZM17 223C18 244 27 260 20 278C8 271 12 246 17 223Z',
+  calf:'M17 301C11 327 18 336 23 336Q25 310 17 301Z',
+  shin:'M32 295C48 313 33 338 30 367C28 348 26 322 32 295Z'
+}
+const back = {
+  ...common, grip:hands[1],
+  traps:'M1 41L11 41C12 57 25 57 34 63C22 64 11 76 1 80Z',
+  mid:'M1 81C9 79 18 69 29 67C23 78 19 91 1 99Z',
+  lowerTraps:'M1 100C11 96 17 88 23 83C16 103 9 110 1 132Z',
+  rear:'M29 69C46 57 54 79 53 95C44 86 40 80 29 69Z',
+  cuff:'M28 70Q34 75 43 87Q35 85 22 93ZM21 95Q32 86 43 89L38 96Q31 100 18 101Z',
+  lats:'M17 103C28 102 38 100 44 91C39 103 43 114 32 126Q23 137 12 144L8 121Z',
+  spine:'M1 134L7 121C14 136 8 153 11 169L2 181Z',
+  ql:'M12 145L26 133Q23 146 27 157L12 163Z',
+  oblique:'M28 133L34 124Q30 140 36 160L28 157Z',
+  triceps:'M45 87Q54 95 54 105Q51 116 55 130Q42 114 45 87ZM49 89C62 96 68 110 65 126C61 118 53 118 55 107Q56 99 49 89Z',
+  ext:'M55 134Q59 129 61 123C74 132 77 149 84 180L75 183C68 164 56 152 55 134Z',
+  outer:'M13 165Q26 154 36 161Q41 175 41 188Q32 170 13 165Z',
+  glutes:'M2 183L13 166C31 170 44 187 41 202C38 215 13 219 2 206Z',
+  inner:'M2 208L15 215Q9 231 10 251Q4 243 2 208Z',
+  hams:'M16 216C21 235 29 248 17 282C17 259 5 244 16 216ZM18 216Q27 216 33 213Q25 236 25 257ZM35 212L42 204Q49 228 37 261L35 285C25 260 24 244 35 212Z',
+  calf:'M20 287C28 296 33 314 25 337C11 331 14 315 20 287ZM34 287C43 305 45 320 33 330C29 320 26 303 34 287Z'
+}
+// Curves follow the direction of the major fibers. Each row describes two cubic edges.
+const fibers = [
+  [
+    [4,74,18,68,29,69,39,80, 4,82,18,75,23,75,39,82],
+    [4,88,17,81,27,81,42,86, 5,99,18,106,32,100,42,87],
+    [36,67,46,69,49,78,51,91, 34,67,39,79,43,83,50,91],
+    [46,93,43,108,51,120,57,125, 47,94,59,103,61,112,58,125],
+    [55,132,55,149,69,160,75,178, 57,133,65,140,69,161,77,178],
+    [21,124,20,144,15,145,17,166, 32,128,26,144,25,151,20,164],
+    [28,190,18,212,18,239,25,257, 29,191,34,218,33,240,25,258],
+    [33,188,34,205,40,233,31,264, 34,189,48,218,42,242,32,264],
+    [16,234,12,248,12,267,19,274, 16,235,17,249,23,261,19,274],
+    [33,300,28,317,29,338,30,350, 34,300,41,315,33,338,30,350]
+  ],[
+    [3,49,5,59,12,62,29,63, 2,76,8,73,15,65,29,63],
+    [3,82,9,81,18,71,25,70, 3,96,11,91,19,85,24,73],
+    [3,102,8,99,14,92,19,91, 3,122,9,107,15,100,19,92],
+    [18,105,26,103,35,102,41,97, 13,139,32,126,39,118,41,98],
+    [32,69,43,65,50,78,51,91, 31,69,39,76,42,82,51,91],
+    [46,91,45,104,47,114,53,123, 48,92,57,105,50,111,53,123],
+    [59,134,59,150,70,161,76,179, 62,127,74,137,74,154,81,178],
+    [13,169,26,174,37,184,39,197, 4,202,11,214,24,211,38,202],
+    [16,221,10,240,17,260,18,272, 17,222,21,242,24,249,18,273],
+    [36,215,27,237,27,257,34,273, 41,211,46,237,34,253,35,274],
+    [20,294,15,310,14,325,24,333, 21,294,28,306,29,323,24,333],
+    [34,293,29,309,31,319,33,326, 35,294,42,310,40,318,33,326]
+  ]
+]
+const contours = [
+  'M12 43Q9 58 2 69M13 51Q14 57 26 63L8 65ZM2 105Q7 103 14 105M1 150L1 153M16 172Q14 185 2 199M32 177Q11 204 11 242M7 209L10 236M25 205Q23 236 25 250M21 279Q26 273 33 277Q34 286 27 290Q22 289 21 279M25 293L27 310M20 299Q27 316 27 350M26 372L24 385M32 369L39 391M27 398L27 392M34 397L32 391M39 396L36 391M74 189Q80 192 82 196M76 198L84 195M78 186L83 185M79 193L86 191',
+  'M10 43Q9 57 20 61M3 139L6 163M4 175Q15 158 23 159M22 279L30 295M33 280L25 294M26 337L29 371L32 331M24 382Q29 387 34 382M24 393Q29 396 35 393M75 186L76 197M78 185L81 197M81 184L86 195'
+]
+const heat = ['','badfff','86c3fe','499eff','2477eb','094bc0']
+const modes = {
+  Neutral:{},
+  Heatmap:{upper:3,chest:5,front:4,side:2,serratus:1,biceps:3,brach:2,abs:1,quads:4,calf:2,
+    rear:3,traps:2,mid:4,lowerTraps:3,cuff:1,lats:5,triceps:4,glutes:3,hams:2,soleus:1},
+  Assignment:{upper:'206fea',chest:'88c4ff',front:'88c4ff',triceps:'88c4ff',cuff:'d99932',abs:'d99932'}
+}
+
+function figure(name, colors, id) {
+  const view = Number(name === 'Back')
+  const skull = 'M0 5C13 5 19 14 17 27Q21 25 18 34L15 37' +
+    (view ? 'Q13 44 0 45' : 'L13 44L6 51Q4 53 0 53')
+  const headLines = view ? 'M15 30Q15 37 10 39L4 40' :
+    'M16 28Q16 34 12 37L10 44M5 50L9 46M3 29Q8 26 13 28M2 37Q4 37 4 38M0 43Q3 42 5 43M5 31Q8 32 11 31'
+  const regions = Object.entries(view ? back : front).map(([key,d]) => {
+    const tone = heat[colors[key]] || colors[key]
+    const model = key === 'grip' ? 'skin' : 'volume'
+    return `<path data-muscle="${key}" fill="${tone ? '#'+tone : 'var(--base)'}" d="${d}"/>
+      <path pointer-events="none" fill="url(#${model}${id})" stroke="none" d="${d}"/>`
+  }).join('')
+  const grain = fibers[view].map(row => [1,2,3,4,5].map(i => {
+    const [x,y,...points] = row.slice(0,8).map((v,j) => v+(row[j+8]-v)*i/6)
+    return `M${x} ${y}C${points.join(' ')}`
+  }).join('')).join('')
+  const half = `<path fill="url(#skin${id})" stroke="var(--line)" d="${body}"/><path fill="url(#skin${id})" stroke="var(--line)" d="${feet[view]}"/>
+    ${regions}
+    <g fill="none" pointer-events="none">
+      <path d="${grain}" stroke="var(--shade)" opacity=".21" stroke-width=".42"/>
+      <path d="${grain}" transform="translate(.45 .42)" stroke="var(--shine)" opacity=".28" stroke-width=".38"/>
+      <path d="${contours[view]}" stroke="var(--line)" opacity=".78" stroke-width=".68"/>
+    </g>
+    <path d="${skull}" fill="url(#skin${id})" stroke="var(--line)"/>
+    <path d="${headLines}" stroke="var(--line)" opacity=".62" fill="none"/>`
+  return `<figure><svg viewBox="-104 0 208 406" aria-label="${name}">
+    <defs>
+      <radialGradient id="volume${id}" cx=".37" cy=".34" r=".7">
+        <stop stop-color="var(--shine)" stop-opacity=".44"/>
+        <stop offset=".48" stop-color="var(--shine)" stop-opacity=".06"/>
+        <stop offset=".79" stop-color="var(--shade)" stop-opacity=".23"/>
+        <stop offset="1" stop-color="var(--shade)" stop-opacity=".46"/>
+      </radialGradient>
+      <linearGradient id="skin${id}">
+        <stop stop-color="var(--base)"/>
+        <stop offset=".48" stop-color="var(--base)"/>
+        <stop offset="1" stop-color="var(--line)"/>
+      </linearGradient>
+    </defs>
+    <g stroke-linejoin="round" stroke-linecap="round" stroke-width=".76" stroke="var(--paper)">
+      ${half}<g transform="scale(-1 1)">${half}</g>
+    </g></svg><figcaption>${name}</figcaption></figure>`
+}
+function pair(mode,colors,id) {
+  return `<article class="${id}">${mode ? '<h2>'+mode+'</h2>' : ''}
+    <div class="pair">${['Front','Back'].map(name=>figure(name,colors,id+mode+name)).join('')}</div></article>`
+}
+document.querySelector('aside').innerHTML = pair('',{},'plate')
+document.querySelector('section').innerHTML = ['', 'dark'].flatMap(theme =>
+  Object.entries(modes).map(([mode, colors]) => pair(mode,colors,theme))).join('')
+const controls = document.querySelectorAll('button')
+controls.forEach((button,index) => button.onclick = () => {
+  document.querySelector('.plate').classList.toggle('dark', index === 1)
+  controls.forEach(item => item.setAttribute('aria-pressed',item === button))
+})
+</script>
+</html>

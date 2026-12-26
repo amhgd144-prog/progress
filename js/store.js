@@ -5,6 +5,7 @@ import { tr } from './i18n.js';
 import * as db from './db.js';
 import { useEffect, useReducer } from './lib.js';
 import { SEED_EXERCISES, SEED_VERSION } from './seed.js';
+import { missingSeeds, refreshSeedNames } from './core/seed.js';
 import { buildSampleData } from './demo.js';
 import {
   buildStats, prsForNewWorkout, workoutVolume, configureCalc, DEFAULT_WARMUP, sessionsByExercise,
@@ -31,7 +32,7 @@ export {
   validProfileId,
 } from './core/duo.js';
 
-export const APP_VERSION = '1.8.0';
+export const APP_VERSION = '2.0.2';
 
 export const DEFAULT_SETTINGS = {
   unit: 'kg',
@@ -276,11 +277,11 @@ function applyData(data) {
 
 async function ensureSeed() {
   if ((S.meta.seedVersion || 0) >= SEED_VERSION && S.exercises.size) return;
-  const added = [];
-  for (const ex of SEED_EXERCISES) {
-    if (!S.exercises.has(ex.id)) { S.exercises.set(ex.id, { ...ex }); added.push(ex); }
-  }
-  if (added.length) await saveMany('exercises', added);
+  const existing = refreshSeedNames([...S.exercises.values()], SEED_EXERCISES);
+  const changed = existing.filter(e => e !== S.exercises.get(e.id));
+  changed.push(...missingSeeds(existing, SEED_EXERCISES));
+  for (const ex of changed) S.exercises.set(ex.id, { ...ex });
+  if (changed.length) await saveMany('exercises', changed);
   S.meta.seedVersion = SEED_VERSION;
   if (!S.meta.createdAt) S.meta.createdAt = Date.now();
   await saveKV('meta', S.meta);
@@ -476,10 +477,10 @@ export function findExerciseByName(name) {
   return null;
 }
 
-export function addExercise({ name, category, bodyPart, notes = '' }) {
+export function addExercise({ name, category, bodyPart, muscles, increment, notes = '' }) {
   let id = 'c-' + slug(name);
   if (!id || id === 'c-' || S.exercises.has(id)) id = 'c-' + uid();
-  const ex = { id, name: name.trim(), category, bodyPart, notes, createdAt: Date.now() };
+  const ex = { id, name: name.trim(), category, bodyPart, notes, muscles, increment, createdAt: Date.now() };
   S.exercises.set(id, ex);
   save('exercises', ex);
   emit('exercises');

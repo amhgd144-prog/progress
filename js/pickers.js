@@ -142,7 +142,11 @@ export function editExercise(ex, preset = {}) {
   return openScreenModal((close) => html`<${ExerciseForm} ex=${ex} preset=${preset} close=${close} />`);
 }
 
+import {mapping} from './core/muscles.js';
+import {MusclePicker} from './screens/muscles.js';
 function ExerciseForm({ ex, preset, close }) {
+  const [muscles,change]=useState(()=>mapping(ex));
+  const [increment,step]=useState(ex?.increment||2.5);
   const [name, setName] = useState(ex?.name || preset.name || '');
   const [category, setCategory] = useState(ex?.category || preset.category || 'machine');
   const [bodyPart, setBodyPart] = useState(ex?.bodyPart || preset.bodyPart || 'chest');
@@ -171,10 +175,10 @@ function ExerciseForm({ ex, preset, close }) {
       if (!ok) return;
     }
     if (ex) {
-      updateExercise(ex.id, { name: n, category, bodyPart, notes });
+      updateExercise(ex.id, { name: n, category, bodyPart, notes, muscles, increment:+increment||2.5 });
       close(S.exercises.get(ex.id));
     } else {
-      close(addExercise({ name: n, category, bodyPart, notes }));
+      close(addExercise({ name: n, category, bodyPart, notes, muscles, increment:+increment||2.5 }));
     }
   };
   return html`
@@ -197,6 +201,9 @@ function ExerciseForm({ ex, preset, close }) {
         <textarea id="ex-notes" class="textarea" value=${notes} placeholder=${tr('Setup, cues, seat height…')}
           onInput=${(e) => setNotes(e.target.value)}></textarea></div>
       <p class="footnote">${tr(CATEGORY_HELP[category])}</p>
+      ${loggedFields(category).includes('w')&&html`<label>Swipe increment (${S.settings.unit})
+        <select class="select" onChange=${e=>step(+e.target.value)}>${[0.25,.5,1,1.25,2,2.5,5,10].map(x=>html`<option selected=${x===increment} value=${x}>${x}</option>`)}</select></label>`}
+      <${MusclePicker} map=${muscles} change=${change}/>
     </div></div>`;
 }
 

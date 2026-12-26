@@ -1,4 +1,4 @@
-# Setlog Duo 2.0.0
+# Setlog Duo 2.0.2
 
 An offline workout tracker for one or two people sharing a phone. This fork builds on [Setlog](https://github.com/laurinlibossek/setlog). The static app lives in setlog/. No accounts, API, database server or build step. See LICENSE.
 

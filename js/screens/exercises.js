@@ -3,7 +3,7 @@ import { tr } from '../i18n.js';
 import { html, useState, useMemo } from '../lib.js';
 import { Icon } from '../icons.js';
 import {
-  S, useStore, stats, exerciseList, updateExercise, deleteExercise, mergeExercise, exerciseUsage,
+  S, profileLabel, useStore, stats, exerciseList, updateExercise, deleteExercise, mergeExercise, exerciseUsage,
   allSessions, allSessionsAllProfiles, withProfileCalc,
 } from '../store.js';
 import {
@@ -80,10 +80,10 @@ export function ExercisesTab() {
   <//>`;
 }
 
-export function ExerciseDetailScreen({ id }) {
+export function ExerciseDetailScreen({ id, profileId }) {
   useStore('exercises', 'workouts', 'settings', 'profiles', 'profile', 'activeProfile', 'measurements');
   const ex = S.exercises.get(id);
-  const pid = S.activeProfile;
+  const pid = profileId || S.activeProfile;
   const sessions = stats(pid).byExercise.get(id) || [];
   const every = allSessions(id, pid);
   const [tab, setTab] = useState(sessions.length >= 2 ? 'charts' : every.length ? 'history' : 'about');
@@ -149,7 +149,7 @@ export function ExerciseDetailScreen({ id }) {
   return html`<${Screen} nav=${{ back: '', title: ex.name, right: html`<button class="nav-btn" onClick=${menu} aria-label=${tr('Exercise options')}><${Icon} name="more" /></button>` }}>
     <h1 class="large-title" style="font-size:26px;margin-bottom:4px">${ex.name}</h1>
     <p class="subtitle" style="margin:0 0 12px">${BODY_PART_LABEL[ex.bodyPart] || tr('Other')} · ${CATEGORY_LABEL[ex.category]}</p>
-    <div style="margin-bottom:10px"><${ProfileSwitcher} compact /></div>
+    <div style="margin-bottom:10px">${profileId?profileLabel(pid):html`<${ProfileSwitcher} compact />`}</div>
     <${Seg} value=${tab} onChange=${setTab} id="exercise-tabs" options=${[
       { value: 'about', label: tr('About') }, { value: 'history', label: tr('History') },
       { value: 'charts', label: tr('Charts') }, { value: 'records', label: tr('Records') }]} />

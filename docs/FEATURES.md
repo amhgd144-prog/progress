@@ -1,5 +1,13 @@
 # Shipped behavior
 
+In 2.0.2 the muscle map and list cover 30 groups. Quadratus lumborum is a deep muscle shown approximately on the lower back. Use Exercises → More options → Show hidden exercises to review retired entries. Hiding keeps their workout records and IDs intact.
+
+Upgrades refresh original built-in labels while retaining user-edited names and muscle overrides. Both the original and current labels of the 2.0.1 additions are recognized when checking for matching custom exercises.
+
+The 210 built-ins include bilateral and unilateral H-rows, chest-supported T-bar rows, Kelso shrugs, machine wrist curls, timed holds and carries. A supported split squat uses hand support with both feet on the floor. A weighted reverse crunch assumes a pelvic curl with a load held between the legs.
+
+For the 20 additions in 2.0.1, upgrade and restore skip a new built-in when a custom exercise has the same normalized name and logging category. Case, punctuation separators and spacing are ignored. Different names or formats can still appear separately. A built-in referenced by a restored workout or template is always supplied. Existing custom records keep their IDs and assignments, including explicit clears.
+
 | Location | Expected behavior | Reference |
 |---|---|---|
 | Workout | Solo uses one profile. Duo shows separate sets, notes, timers and completion totals within each exercise. Shared templates stay reusable. | sheet.js, editor.js, core/duo.js |

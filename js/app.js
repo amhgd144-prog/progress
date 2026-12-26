@@ -22,7 +22,9 @@ import { backupJSON, saveFile, dateStamp } from './io.js';
 const ROOTS = {
   progress: ProgressTab, profile: ProfileTab, history: HistoryTab, workout: WorkoutTab, exercises: ExercisesTab, measure: MeasureTab,
 };
+import { MuscleDetail } from './screens/muscles.js';
 const SCREENS = {
+  muscle: MuscleDetail,
   settings: SettingsScreen,
   'workout-detail': WorkoutDetailScreen,
   'workout-edit': WorkoutEditScreen,

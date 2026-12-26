@@ -11,7 +11,17 @@ const ranges = ['1M','3M','6M','1Y','All'].map((label,i)=>({label,value:[1,3,6,1
 const labels = {weight:'Heaviest weight',avg:'Average weight',sets:'Individual sets',rm:'Estimated 1RM',volume:'Session volume',time:'Longest duration',reps:'Most reps'};
 const date = t => new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
 const stamp = t => fmt.short(t) + ' · ' + new Date(t).toLocaleTimeString();
-export function ProgressTab() {
+import {Muscles} from './muscles.js';
+export function ProgressTab(){
+ const [view,switchTo]=useState('Exercises');
+ useStore('nav');
+ if(nav.tab!=='progress')return null;
+ return html`<${Screen} large="Progress">
+ <div style="margin-bottom:12px"><${Seg} options=${['Exercises','Muscles'].map(value=>({value,label:value}))} value=${view} onChange=${switchTo}/></div>
+ <div hidden=${view!=='Exercises'}><${ExerciseGraph}/></div>
+ ${view==='Muscles'&&html`<${Muscles}/>`}<//>`;
+}
+function ExerciseGraph() {
   useStore('workouts','exercises','settings','profiles','profile','nav');
   const [id,choose] = useState('');
   const [query,search] = useState('');
@@ -51,8 +61,7 @@ export function ProgressTab() {
   const x=p=>last===first?190:58+(p.x-first)/(last-first)*266;
   const y=p=>158-(p.y-ticks[0])/(ticks.at(-1)-ticks[0])*140;
   const step=dir=>pick(pts[pts.indexOf(selected)+dir]?.key);
-  return html`<${Screen} large="Progress">
-    <div class="progress-view">
+  return html`<div class="progress-view">
       <button class="pick-ex" onClick=${()=>{search('');open(!editing);}}>${ex.name} <span>⌄</span></button>
       ${editing && html`<div class="progress-options">
         <input class="input" autoFocus placeholder="Search exercises" value=${query} onInput=${e=>search(e.target.value)} />
@@ -90,6 +99,5 @@ export function ProgressTab() {
         return html`<section class="plot"><div class="legend"><strong style=${{color}}>${profileLabel(pid)}</strong><span>${change}</span></div>
           <div class="progress-stats">${[['Start',start],['Latest',end],['Best',Math.max(...points.map(p=>p.y))]].map(([k,v])=>html`<div><small>${k}</small><strong>${value(v)}</strong></div>`)}</div></section>`;
       })}
-    </div>
-  <//>`;
+    </div>`;
 }

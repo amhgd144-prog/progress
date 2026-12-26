@@ -1,5 +1,7 @@
 # Persistence and migration
 
+Schema 2 in 2.0.2 accepts three more role keys (`lowerTraps`, `serratus`, `ql`). Older builds reject backups that explicitly use these keys. Original seed names determine IDs even after a label change. A hidden exercise remains available to historical entries.
+
 IndexedDB holds exercise definitions, templates, workouts, measurements and key-value settings. The active workout also has a localStorage recovery copy. Do not change storage names during an upgrade.
 
 - JSON schema 1 records without a profile migrate to p1. Schema 2 keeps p1 and p2. Shared exercise IDs and templates are independent of display names. Keep IDs stable.

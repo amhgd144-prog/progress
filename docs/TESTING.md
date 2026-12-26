@@ -1,5 +1,9 @@
 # Release checks
 
+Restore a 2.0.1 catalog and verify the renamed Y-raise retains its ID. Check lower traps, serratus anterior and quadratus lumborum in both the editor and Progress. Confirm the Kelso shrug shows lower traps as secondary. Check a hidden legacy movement still appears in history after re-export.
+
+For catalog upgrades, check an empty install and a schema 2 restore with a custom Reverse Crunch. Verify the custom ID survives, then check a different logging category stays separate. In Exercises, edit Kelso Shrug (T-Bar) and verify Mid back is primary and Grip is stabilizing. Reopen offline and find Supported Split Squat (Dumbbell).
+
 Run npm test on Node 20+. Tests cover core calculations, seed coverage, CSV, backup migration, profiles and offline asset inventory. Browser checks require a separate test profile and sample data.
 
 1. Serve with node scripts/preview.mjs. Open localhost:8080. Use a mobile viewport and verify light and dark themes.

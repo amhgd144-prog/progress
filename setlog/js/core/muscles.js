@@ -2,13 +2,16 @@ import { targets } from './targets.js';
 export const groups = {
   upper: 'Upper chest',
   chest: 'Chest',
+  serratus: 'Serratus anterior',
   front: 'Front delts',
   side: 'Side delts',
   rear: 'Rear delts',
   traps: 'Upper traps',
+  lowerTraps: 'Lower traps',
   mid: 'Mid back',
   lats: 'Lats',
   spine: 'Spinal erectors',
+  ql: 'Quadratus lumborum',
   cuff: 'Rotator cuff',
   biceps: 'Biceps',
   brach: 'Brachialis / brachioradialis',
@@ -33,7 +36,9 @@ export function mapping(ex) {
   if (ex?.muscles) return { ...ex.muscles };
   const m = {};
   if (Object.hasOwn(targets, ex?.id))
-    targets[ex.id].forEach((list, i) => list.split(',').forEach((k) => (m[k] = i)));
+    targets[ex.id].forEach((list, i) => {
+      if (list) for (const k of list.split(',')) m[k] = i;
+    });
   return m;
 }
 export function totals(workouts, exercises, since, until = Infinity, factor = 0.5) {

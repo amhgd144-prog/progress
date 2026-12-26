@@ -154,6 +154,7 @@ function RestModal({ close, profileId }) {
 }
 
 // ---------- sheet ----------
+import {ProgressBars} from './workout-controls.js';
 export function WorkoutSheet() {
   useStore('active', 'nav', 'settings', 'exercises', 'workouts', 'profiles', 'profile');
   const a = S.active;
@@ -200,6 +201,7 @@ export function WorkoutSheet() {
       <span><${Icon} name="calendar" />${fmt.medium(a.startedAt)}</span>
       <span class="tnum"><${Icon} name="clock" />${tr('Started {time}', { time: fmt.time(a.startedAt) })}</span>
     </div>
+    <${ProgressBars} a=${a}/>
     ${a.templateNotes && html`<div class="card small ink2 tpl-notes"><${Icon} name="note" size=${16} /><span>${a.templateNotes}</span></div>`}
     ${(a.showNotes || a.notes) && html`<textarea class="textarea wo-notes" placeholder=${tr('How did it go?')} value=${a.notes}
       onInput=${(e) => { a.notes = e.target.value; touchActive(); }}></textarea>`}

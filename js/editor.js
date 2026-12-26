@@ -1,5 +1,6 @@
 // The workout/template editor: exercise blocks, stacked Duo lanes, set rows,
 // set types, supersets and drag-and-drop reordering.
+import {Previous, useFold, scrub} from './workout-controls.js';
 import { tr } from './i18n.js';
 import { html, useState, useRef, useEffect } from './lib.js';
 import { Icon } from './icons.js';
@@ -118,10 +119,14 @@ export function WorkoutEditor({
   const duo = mode === 'active' && isDuoActive(draft);
   const soloPid = profileId ? validProfileId(profileId) : (draft.kind === 'workout' ? validProfileId(draft.profileId) : S.activeProfile);
 
+  const [target,assign]=useState('both');
   const addExercises = async () => {
     const ids = await pickExercises({ multi: true });
     if (!ids || !ids.length) return;
+    const n=draft.exercises.length;
     addEntries(draft, ids);
+    if(duo && target!=='both') for(const e of draft.exercises.slice(n))e.byProfile[target==='p1'?'p2':'p1'].skipped=true;
+    assign('both');
     onChange();
   };
   const ssIndex = new Map();
@@ -145,7 +150,8 @@ export function WorkoutEditor({
       <h3>${mode === 'template' ? tr('Build your template') : tr('No exercises yet')}</h3>
       <p>${mode === 'template' ? tr('Add the exercises and sets you want to repeat.') : tr('Add the exercises you’re about to do. Your numbers from last time show up next to every set.')}</p></div>`}
     <div class="stack" style="margin-top:16px">
-      <button class="btn btn-tinted btn-block btn-lg" id="add-exercises" onClick=${addExercises}><${Icon} name="plus" />${tr('Add exercises')}</button>
+      ${duo&&html`<div class="seg">${['both','p1','p2'].map(id=>html`<button class=${target===id?'on':''} aria-pressed=${target===id} onClick=${()=>assign(id)}>${id==='both'?'Both':profileLabel(id)}</button>`)}</div>`}
+      <button class="btn btn-tinted btn-block btn-lg" id="add-exercises"  onClick=${addExercises}><${Icon} name="plus" />${tr('Add exercises')}</button>
       ${footer}
     </div>
   </div>`;
@@ -215,6 +221,7 @@ function DuoExerciseBlock({
   if (!ex) return null;
   const cat = entry.category || ex.category;
   const rest = restFor(entry, ex);
+  const fold=useFold(entry,null,true);
   const pIds = draft.profileIds || ['p1', 'p2'];
 
   const sharedMenu = async () => {
@@ -232,10 +239,12 @@ function DuoExerciseBlock({
         isBarbell ? { label: tr('Plate calculator'), value: 'plates', icon: 'plate' } : null,
         draft.exercises.length > 1 ? { label: tr('Reorder exercises'), value: 'reorder', icon: 'reorder' } : null,
         { label: tr('History & records'), value: 'info', icon: 'history' },
-        { label: tr('Remove exercise'), value: 'remove', destructive: true, icon: 'trash' },
+        ...pIds.filter(id=>entry.byProfile[id].skipped).map(id=>({label:'Add back · '+profileLabel(id),value:id})),
+        { label: 'Remove entire exercise', value: 'remove', destructive: true, icon: 'trash' },
       ],
     });
     if (!choice) return;
+    if(pIds.includes(choice)){entry.byProfile[choice].skipped=false;onChange();return;}
     if (choice === 'pin') {
       const v = await promptDialog({
         title: tr('Pinned note'),
@@ -267,6 +276,7 @@ function DuoExerciseBlock({
     if (choice === 'reorder') reorder(draft, onChange);
     if (choice === 'info') { closeSheet(); push('exercise', { id: ex.id }); }
     if (choice === 'remove') {
+      if(!await confirmDialog({title:'Remove '+ex.name+'?',message:'All sets in this card will be removed.',ok:'Remove',destructive:true}))return;
       const i = draft.exercises.indexOf(entry);
       draft.exercises.splice(i, 1);
       onChange();
@@ -276,18 +286,21 @@ function DuoExerciseBlock({
 
   return html`<section class=${'ex-block duo' + (ssColor ? ' superset' : '')} style=${ssColor ? `--ss-color:${ssColor}` : ''} aria-label=${ex.name}>
     <div class="ex-head">
-      <button class="ex-title" onClick=${sharedMenu}>${ex.name}</button>
+      ${fold.button}<button class="ex-title" onClick=${sharedMenu}>${ex.name}</button>
       <button class="icon-btn accent" onClick=${sharedMenu} aria-label=${tr('Options for {name}', { name: ex.name })}><${Icon} name="more" /></button>
     </div>
+    ${fold.closed ? html`<div class="fold-text">${fold.summary}</div>` : html`<div>
     ${(ssLetter || rest > 0) && html`<div class="ex-tags">
       ${ssLetter && html`<span class="tag ss" style=${`color:${ssColor};background:color-mix(in srgb, ${ssColor} 14%, transparent)`}><${Icon} name="link" />${tr('Superset {letter}', { letter: ssLetter })}</span>`}
       ${rest > 0 && html`<span class="tag"><${Icon} name="timer" />${fmtClock(rest)}</span>`}
     </div>`}
     ${ex.pinnedNote && html`<div class="pinned"><${Icon} name="pin" /><span>${ex.pinnedNote}</span></div>`}
     <div class="duo-lanes">
-      ${pIds.map((pid) => html`<${DuoLane} key=${pid} pid=${pid} entry=${entry} ex=${ex} draft=${draft}
+      ${pIds.every(id=>entry.byProfile[id].skipped)&&html`<button class="btn btn-block" onClick=${sharedMenu}>Skipped by both · Add back…</button>`}
+      ${pIds.filter(pid=>!entry.byProfile[pid].skipped).map((pid) => html`<${DuoLane} key=${pid} pid=${pid} entry=${entry} ex=${ex} draft=${draft}
         onChange=${onChange} before=${before} excludeWorkoutId=${excludeWorkoutId} />`)}
     </div>
+    </div>`}
   </section>`;
 }
 
@@ -309,23 +322,6 @@ function DuoLane({ pid, entry, ex, draft, onChange, before, excludeWorkoutId }) 
   const bests = stats(pid).bests.get(entry.exerciseId);
   const rest = restFor(entry, ex, lane);
   const doneCount = lane.sets.filter((s) => s.done).length;
-
-  const resumeLane = () => {
-    lane.skipped = false;
-    onChange();
-    toast(tr('Exercise resumed for {name}', { name }));
-  };
-
-  if (lane.skipped) {
-    return html`<div class="duo-lane skipped" style=${`--user-color:${prof.color}`}>
-      <div class="duo-lane-name grow">
-        <span class="ini" aria-hidden="true">${profileInitial(pid)}</span>
-        <span class="ellipsis">${name}</span>
-      </div>
-      <span class="muted small">${tr('Skipped')}</span>
-      <button class="btn btn-sm btn-tinted" onClick=${resumeLane}>${tr('Resume')}</button>
-    </div>`;
-  }
 
   const addSet = () => {
     const last = lane.sets[lane.sets.length - 1];
@@ -433,6 +429,8 @@ function DuoLane({ pid, entry, ex, draft, onChange, before, excludeWorkoutId }) 
         { label: tr('Rest timer for {name}: {time}', { name, time: rest ? fmtClock(rest) : tr('off') }), value: 'rest', icon: 'timer' },
         usesWeight(cat) && cat !== 'weight_time' && cat !== 'assisted_bw' ? { label: tr('Add warm-up sets'), value: 'warmup', icon: 'flame' } : null,
         isBarbell ? { label: tr('Plate calculator'), value: 'plates', icon: 'plate' } : null,
+        { label:'Replace for '+name,value:'individual' },
+        { label:'Remove for '+name,value:'individualRemove',destructive:true },
         { label: tr('Skip exercise'), value: 'skip', destructive: true, icon: 'minus' },
       ],
     });
@@ -457,6 +455,21 @@ function DuoLane({ pid, entry, ex, draft, onChange, before, excludeWorkoutId }) 
       const i = lane.sets.indexOf(firstWork);
       const v = firstWork ? parseNum(firstWork.w) ?? parseNum(rows[i]?.ph.w) : null;
       openTools({ tab: 'plates', weight: v !== null && v !== undefined ? (wUnit() === 'lb' ? v * 0.45359237 : v) : undefined });
+    }
+    if(choice==='individual'||choice==='individualRemove'){
+      const ids=choice==='individual'?await pickExercises({multi:true}):[];
+      if(choice==='individual'&&!ids?.length)return;
+      if(!await confirmDialog({title:'Remove '+ex.name+' for '+name+'?',message:'Their sets on this card will be excluded.',ok:'Remove',destructive:true}))return;
+      const i=draft.exercises.indexOf(entry);
+      lane.skipped=true;
+      if(ids.length){
+        const n=draft.exercises.length;
+        addEntries(draft,ids);
+        const added=draft.exercises.splice(n);
+        for(const item of added)item.byProfile[pid==='p1'?'p2':'p1'].skipped=true;
+        draft.exercises.splice(i+1,0,...added);
+      }
+      onChange();return;
     }
     if (choice === 'skip') await skipLane();
   };
@@ -488,13 +501,14 @@ function DuoLane({ pid, entry, ex, draft, onChange, before, excludeWorkoutId }) 
         <${Icon} name="trend" />${focus && html`<span class="tnum">${fmtFocus(focus, focusVals)}</span>`}</button>`}
       <button class="icon-btn" onClick=${laneMenu} aria-label=${tr('Options for {ex} ({name})', { ex: ex.name, name })}><${Icon} name="more" /></button>
     </div>
+    <${Previous} pid=${pid} entry=${entry} lane=${lane} cat=${cat} rows=${rows} prevSets=${prevSets} before=${before} onChange=${onChange}/>
     ${lane.showNotes && html`<div class="ex-note"><textarea class="textarea" rows="1" placeholder=${tr('Note for {name}', { name })}
       value=${lane.notes} onInput=${(e) => { lane.notes = e.target.value; onChange(); }}></textarea></div>`}
     <div class="set-table" role="table">
       <div class=${gridCls + (one ? ' one' : '') + ' set-hdr'} role="row">
         <div>${tr('Set')}</div><div>${tr('Previous')}</div>${headers.map((h) => html`<div key=${h}>${h}</div>`)}<div></div>
       </div>
-      ${lane.sets.map((set, i) => html`<${SetRow} key=${set.id} set=${set} i=${i} label=${labels[i]} cat=${cat} fields=${fields}
+      ${lane.sets.map((set, i) => html`<${SetRow} step=${ex.increment||2.5} key=${set.id} set=${set} i=${i} label=${labels[i]} cat=${cat} fields=${fields}
         gridCls=${gridCls + (one ? ' one' : '')} showCheck=${true} row=${rows[i]} shake=${shakeId === set.id} bests=${bests}
         profileId=${pid} userName=${name}
         onInput=${onChange} onToggle=${() => toggleDone(set, i)} onMenu=${() => setMenu(set, i)}
@@ -517,6 +531,7 @@ function ExerciseBlock({
   const rows = computePrev(entry.sets, prevSets);
   const labels = setLabels(entry.sets);
   const showCheck = mode === 'active';
+  const fold=useFold(entry,pid,showCheck);
   const fields = fieldsFor(cat);
   const one = fields.length === 1;
   const bests = stats(pid).bests.get(entry.exerciseId);
@@ -650,6 +665,7 @@ function ExerciseBlock({
       push('exercise', { id: ex.id });
     }
     if (choice === 'remove') {
+      if(!await confirmDialog({title:'Remove '+ex.name+'?',message:'All sets in this card will be removed.',ok:'Remove',destructive:true}))return;
       const i = draft.exercises.indexOf(entry);
       draft.exercises.splice(i, 1);
       onChange();
@@ -689,31 +705,34 @@ function ExerciseBlock({
 
   return html`<section class=${'ex-block' + (ssColor ? ' superset' : '')} style=${ssColor ? `--ss-color:${ssColor}` : ''} aria-label=${ex.name}>
     <div class="ex-head">
-      <button class="ex-title" onClick=${menu}>${ex.name}</button>
+      ${fold.button}<button class="ex-title" onClick=${menu}>${ex.name}</button>
       ${showCheck && entry.sets.length > 0 && html`<span class="muted small tnum" style="margin-right:2px">${doneCount}/${entry.sets.length}</span>`}
       ${focusOpts.length > 0 && html`<button class=${'focus-btn' + (focus ? ' on' : '')} onClick=${pickFocus}
         aria-label=${focus ? `${FOCUS_LABEL[focus]}: ${fmtFocus(focus, focusVals)}` : tr('Focus metric for {name}', { name: ex.name })}>
         <${Icon} name="trend" />${focus && html`<span class="tnum">${fmtFocus(focus, focusVals)}</span>`}</button>`}
       <button class="icon-btn accent" onClick=${menu} aria-label=${tr('Options for {name}', { name: ex.name })}><${Icon} name="more" /></button>
     </div>
+    ${fold.closed ? html`<div class="fold-text">${fold.summary}</div>` : html`<div>
     ${(ssLetter || (rest > 0 && showCheck)) && html`<div class="ex-tags">
       ${ssLetter && html`<span class="tag ss" style=${`color:${ssColor};background:color-mix(in srgb, ${ssColor} 14%, transparent)`}><${Icon} name="link" />${tr('Superset {letter}', { letter: ssLetter })}</span>`}
       ${showCheck && rest > 0 && html`<span class="tag"><${Icon} name="timer" />${fmtClock(rest)}</span>`}
     </div>`}
     ${ex.pinnedNote && html`<div class="pinned"><${Icon} name="pin" /><span>${ex.pinnedNote}</span></div>`}
+    ${showCheck&&html`<${Previous} pid=${pid} entry=${entry} lane=${entry} cat=${cat} rows=${rows} prevSets=${prevSets} before=${before} onChange=${onChange}/>`}
     ${entry.showNotes && html`<div class="ex-note"><textarea class="textarea" rows="2" placeholder=${tr('Note for this exercise')}
       value=${entry.notes} onInput=${(e) => { entry.notes = e.target.value; onChange(); }}></textarea></div>`}
     <div class="set-table" role="table">
       <div class=${gridCls + ' set-hdr'} role="row">
         <div>${tr('Set')}</div><div>${tr('Previous')}</div>${headers.map((h) => html`<div key=${h}>${h}</div>`)}${showCheck && html`<div></div>`}
       </div>
-      ${entry.sets.map((set, i) => html`<${SetRow} key=${set.id} set=${set} i=${i} label=${labels[i]} cat=${cat} fields=${fields}
+      ${entry.sets.map((set, i) => html`<${SetRow} step=${ex.increment||2.5} key=${set.id} set=${set} i=${i} label=${labels[i]} cat=${cat} fields=${fields}
         gridCls=${gridCls} showCheck=${showCheck} row=${rows[i]} shake=${shakeId === set.id} bests=${bests}
         profileId=${pid} userName=${null}
         onInput=${onChange} onToggle=${() => toggleDone(set, i)} onMenu=${() => setMenu(set, i)}
         onPrev=${() => copyPrev(set, i)} onDelete=${() => removeSet(set)} />`)}
     </div>
     <button class="btn btn-sm btn-block add-set" onClick=${addSet}><${Icon} name="plus" />${tr('Add set')}</button>
+    </div>`}
   </section>`;
 }
 
@@ -775,12 +794,12 @@ function isPR(set, cat, bests, profileId) {
 }
 
 function SetRow({
-  set, i, label, cat, fields, gridCls, showCheck, row, shake, bests, profileId, userName, onInput, onToggle, onMenu, onPrev, onDelete,
+  step, set, i, label, cat, fields, gridCls, showCheck, row, shake, bests, profileId, userName, onInput, onToggle, onMenu, onPrev, onDelete,
 }) {
   const [dx, setDx] = useState(0);
   const [bump, setBump] = useState(false);
   const t = useRef(null);
-  const onTouchStart = (e) => { const p = e.touches[0]; t.current = { x: p.clientX, y: p.clientY, lock: null }; };
+  const onTouchStart = (e) => { if(e.target.closest('input')){t.current=null;return;} const p = e.touches[0]; t.current = { x: p.clientX, y: p.clientY, lock: null }; };
   const onTouchMove = (e) => {
     const s = t.current; if (!s) return;
     const p = e.touches[0];
@@ -808,7 +827,7 @@ function SetRow({
     const aria = userName
       ? (f === 'w' ? tr('Weight ({name})', { name: userName }) : f === 'r' ? tr('Reps ({name})', { name: userName }) : tr('Distance ({name})', { name: userName }))
       : tr(f === 'w' ? 'Weight' : f === 'r' ? 'Reps' : 'Distance');
-    return html`<input class="set-input" inputmode=${mode} aria-label=${aria} placeholder=${ph[f] || ''} value=${set[f]}
+    return html`<input class="set-input" ...${scrub(f,set,ph,step,onInput)} inputmode=${mode} aria-label=${aria} placeholder=${ph[f] || ''} value=${set[f]}
       onFocus=${selectAll} autocomplete="off"
       onInput=${(e) => { set[f] = e.target.value.replace(/[^\d.,]/g, '').slice(0, 7); if (e.target.value !== set[f]) e.target.value = set[f]; onInput(); }} />`;
   };

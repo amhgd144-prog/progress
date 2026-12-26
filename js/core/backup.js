@@ -1,4 +1,6 @@
 // Backup files: everything in the app as one JSON file, and reading it back.
+import { groups } from './muscles.js';
+import { missingSeeds, refreshSeedNames } from './seed.js';
 import { migrateDataForDuo } from './duo.js';
 
 /** A backup file's text. `data` = { exercises, workouts, templates, measurements, kv }. */
@@ -36,6 +38,12 @@ export function parseBackup(text, seedExercises = []) {
       seen.add(row.id);
       if (row.profileId != null && !['p1','p2'].includes(row.profileId)) bad('profile');
       if (key === 'exercises' && (!row.name || !row.category)) bad(key);
+      if (key === 'exercises') {
+        if (row.increment != null && (!Number.isFinite(row.increment) || row.increment <= 0)) bad('increment');
+        if (row.muscles != null && (!object(row.muscles) || Object.entries(row.muscles).some(
+          ([key, role]) => !Object.hasOwn(groups, key) || ![0, 1, 2].includes(role)
+        ))) bad('muscles');
+      }
       if (key === 'workouts' && row.startedAt != null && !Number.isFinite(row.startedAt)) bad(key);
       if (key === 'templates' || key === 'workouts') {
         if (!Array.isArray(row.exercises ?? [])) bad(key);
@@ -55,9 +63,12 @@ export function parseBackup(text, seedExercises = []) {
   const madeAt = Date.parse(obj.exportedAt || '');
   if (Number.isFinite(madeAt)) kv.meta = { ...(kv.meta || {}), lastBackupAt: Math.max(kv.meta?.lastBackupAt || 0, madeAt) };
   // keep the built-in library even if the backup predates it
-  const exercises = d.exercises || [];
-  const ids = new Set(exercises.map((e) => e.id));
-  for (const e of seedExercises) if (!ids.has(e.id)) exercises.push({ ...e });
+  const exercises = refreshSeedNames(d.exercises || [], seedExercises);
+  const referenced = new Set();
+  for (const w of [...d.workouts, ...(d.templates || [])]) {
+    for (const e of w.exercises || []) referenced.add(e.exerciseId);
+  }
+  for (const e of missingSeeds(exercises, seedExercises, referenced)) exercises.push({ ...e });
   const known = new Set(exercises.map(e=>e.id));
   for (const w of [...d.workouts,...(d.templates || [])]) {
     for (const e of w.exercises || []) {

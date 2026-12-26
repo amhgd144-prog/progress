@@ -244,15 +244,62 @@ const LIST = [
   ['Warm Up', T, 'other'],
 ];
 
-export const SEED_VERSION = 1;
+// First column is the original ID source. Optional fourth column is the current label.
+const additions = [
+  ["Back Extension Isometric", 'weight_time', 'back', 'Isometric Back Extension'],
+  ["Cable External Rotation", M, 'shoulders'],
+  ["Cable Pullover", M, 'back', 'Straight-Arm Cable Pullover'],
+  ["Farmer's Carry", 'weight_time', 'full'],
+  ["H-Row (Machine)", M, 'back'],
+  ["H-Row (One Handed)", M, 'back', 'Single-Arm H-Row (Machine)'],
+  ["Incline Bench Y-Raise", D, 'shoulders', 'Incline Y-Raise (Dumbbell)'],
+  ["Incline Push-Up Plus", R, 'chest'],
+  ["Low Step-Up", D, 'legs', 'Low Step-Up (Dumbbell)'],
+  ["Reverse Crunch", R, 'core'],
+  ["Reverse Crunch (Weighted)", M, 'core'],
+  ["Reverse Wrist Curl (Machine)", M, 'arms'],
+  ["Standing Calf Raise (Smith)", M, 'legs', 'Standing Calf Raise (Smith Machine)'],
+  ["Standing Hip Extension", M, 'legs', 'Standing Hip Extension (Machine)'],
+  ["Standing Unilateral Leg Curl", M, 'legs', 'Single-Leg Standing Leg Curl (Machine)'],
+  ["Suitcase Carry (One Hand)", 'weight_time', 'core', 'Suitcase Carry'],
+  ["Supported Split Squat (Dumbbell)", D, 'legs'],
+  ["Chest Supported T-Bar Row", M, 'back', 'Chest-Supported T-Bar Row'],
+  ["Kelso Shrug (T-Bar)", M, 'back'],
+  ["Wrist Curl (Machine)", M, 'arms'],
+];
 
-export const SEED_EXERCISES = LIST.map(([name, category, bodyPart]) => ({
-  id: 'x-' + slug(name),
+export const SEED_VERSION = 3;
+
+export const SEED_EXERCISES = [...LIST, ...additions].map(([original, category, bodyPart, name = original]) => ({
+  id: 'x-' + slug(original),
   name,
   category,
   bodyPart,
   builtin: true,
 }));
+
+const originalNames = new Map(additions.map(([name]) => ['x-' + slug(name), name]));
+
+export function refreshSeedNames(existing, seeds) {
+  const current = new Map(seeds.map(e => [e.id, e.name]));
+  return existing.map(e => {
+    const name = current.get(e.id);
+    return e.builtin && name && name !== e.name && originalNames.get(e.id) === e.name
+      ? { ...e, name } : e;
+  });
+}
+
+// Do not merge IDs or replace overrides. A referenced built-in must still be
+// restored even if a different exercise has the same display name.
+export function missingSeeds(existing, seeds, referenced = new Set()) {
+  const ids = new Set(existing.map(e => e.id));
+  const custom = new Set(existing.filter(e => !e.builtin).map(e => e.category + ':' + slug(e.name)));
+  return seeds.filter(e => !ids.has(e.id) && (
+    !originalNames.has(e.id) || referenced.has(e.id) ||
+    (!custom.has(e.category + ':' + slug(e.name)) &&
+     !custom.has(e.category + ':' + slug(originalNames.get(e.id))))
+  ));
+}
 
 // Example templates. Sets: [type, reps] — weights stay empty so the app shows
 // your own previous numbers once you have them.

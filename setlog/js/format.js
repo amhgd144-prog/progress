@@ -33,6 +33,7 @@ export function pace(secPerKm) {
 export function setText(s, cat, { short = false } = {}) {
   if (!s) return '';
   const u = wUnit();
+  if (cat === 'weight_time' && s.t) return (short ? w(s.w) : wu(s.w)) + ' · ' + fmtClock(s.t);
   if (usesWeight(cat)) {
     const sign = cat === 'assisted_bw' && s.w ? '-' : cat === 'weighted_bw' && s.w ? '+' : '';
     const wt = (s.w || s.w === 0) ? `${sign}${w(s.w)}` : '—';

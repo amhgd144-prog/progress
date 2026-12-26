@@ -1,15 +1,16 @@
 // Training math and derived statistics (history per exercise, PRs, records).
 // Labels are English; they double as translation keys in the apps.
 
-export const WEIGHT_CATS = new Set(['barbell', 'dumbbell', 'machine', 'weighted_bw', 'assisted_bw']);
+export const WEIGHT_CATS = new Set(['barbell', 'dumbbell', 'machine', 'weight_time', 'weighted_bw', 'assisted_bw']);
 export const usesWeight = (cat) => WEIGHT_CATS.has(cat);
-export const usesReps = (cat) => usesWeight(cat) || cat === 'reps';
+export const usesReps = (cat) => (usesWeight(cat) && cat !== 'weight_time') || cat === 'reps';
 export const usesDistance = (cat) => cat === 'cardio';
-export const usesTime = (cat) => cat === 'cardio' || cat === 'duration';
+export const usesTime = (cat) => cat === 'weight_time' || cat === 'cardio' || cat === 'duration';
 /** Categories where "heavier is better" records make sense */
-export const hasLoadRecords = (cat) => usesWeight(cat) && cat !== 'assisted_bw';
+export const hasLoadRecords = (cat) => usesWeight(cat) && cat !== 'weight_time' && cat !== 'assisted_bw';
 /** The fields a set of this category is logged with: w(eight), r(eps), d(istance), t(ime). */
 export function loggedFields(cat) {
+  if (cat === 'weight_time') return ['w', 't'];
   if (usesWeight(cat)) return ['w', 'r'];
   if (cat === 'reps') return ['r'];
   if (cat === 'cardio') return ['d', 't'];
@@ -60,6 +61,7 @@ export const isWorking = (s) => s.type !== 'warmup';
 
 /** Is a canonical set (numbers) complete enough to be saved? */
 export function setIsValid(s, cat) {
+  if (cat === 'weight_time') return Number.isFinite(s.w) && s.w >= 0 && Number.isFinite(s.t) && s.t > 0;
   if (usesWeight(cat)) return s.r > 0 && s.w !== null && s.w !== undefined && s.w >= 0;
   if (cat === 'reps') return s.r > 0;
   if (cat === 'cardio') return (s.d > 0) || (s.t > 0);
@@ -92,7 +94,7 @@ export function workoutVolume(w, exById) {
   for (const e of w.exercises) {
     const ex = exById.get(e.exerciseId);
     if (!ex) continue;
-    for (const s of e.sets) if (isWorking(s)) v += setVolume(s, ex.category, w.startedAt);
+    for (const s of e.sets) if (isWorking(s)) v += setVolume(s, e.category || ex.category, w.startedAt);
   }
   return v;
 }
@@ -126,6 +128,7 @@ export const PR_LABEL = {
 
 function metricsFor(s, cat, formula, at) {
   const out = {};
+  if (cat === 'weight_time') return { weight: s.w, time: s.t };
   if (hasLoadRecords(cat)) {
     if (s.w > 0 && s.r > 0) {
       out.e1rm = est1RM(s.w, s.r, formula);
@@ -198,7 +201,7 @@ export function buildStats(workouts, exById, formula = 'epley') {
       for (const entry of entries) {
         for (const s of entry.sets) {
           if (!isWorking(s)) continue;
-          const m = metricsFor(s, ex.category, formula, w.startedAt);
+          const m = metricsFor(s, entry.category || ex.category, formula, w.startedAt);
           for (const [k, v] of Object.entries(m)) {
             if (!sessionBest[k] || v > sessionBest[k].value) sessionBest[k] = { value: v, setId: s.id };
           }
@@ -235,7 +238,7 @@ export function prsForNewWorkout(workout, stats, exById, formula) {
     if (!prev) continue;
     for (const s of entry.sets) {
       if (!isWorking(s)) continue;
-      for (const [k, v] of Object.entries(metricsFor(s, ex.category, formula, workout.startedAt))) {
+      for (const [k, v] of Object.entries(metricsFor(s, entry.category || ex.category, formula, workout.startedAt))) {
         if (prev[k] === undefined || !(v > prev[k] + 1e-9)) continue;
         const key = entry.exerciseId + ':' + k;
         const cur = seen.get(key);
@@ -277,7 +280,8 @@ export function exerciseRecords(sessions, cat, formula) {
       }
       if (cat === 'reps' || cat === 'assisted_bw' || cat === 'weighted_bw') better('reps', s.r, startedAt, workoutId, { w: s.w });
       if (cat === 'cardio') better('distance', s.d, startedAt, workoutId, { t: s.t });
-      if (cat === 'cardio' || cat === 'duration') better('time', s.t, startedAt, workoutId, { d: s.d });
+      if (cat === 'weight_time' && s.t) better('weight', s.w, startedAt, workoutId, { t: s.t });
+      if (usesTime(cat)) better('time', s.t, startedAt, workoutId, { d: s.d });
     }
     rec.totalVolume += sv;
     better('sessionVolume', sv, startedAt, workoutId);
@@ -295,7 +299,7 @@ export function exerciseSeries(sessions, cat, metric, formula) {
     let y = 0;
     switch (metric) {
       case 'e1rm': y = Math.max(0, ...ws.map((s) => est1RM(s.w, s.r, formula))); break;
-      case 'weight': y = Math.max(0, ...ws.map((s) => (s.r > 0 ? s.w || 0 : 0))); break;
+      case 'weight': y = Math.max(0, ...ws.map((s) => ((s.r > 0 || s.t > 0) ? s.w || 0 : 0))); break;
       case 'volume': y = ws.reduce((a, s) => a + setVolume(s, cat, startedAt), 0); break;
       case 'setVolume': y = Math.max(0, ...ws.map((s) => setVolume(s, cat, startedAt))); break;
       case 'reps': y = Math.max(0, ...ws.map((s) => s.r || 0)); break;
@@ -314,6 +318,7 @@ export function exerciseSeries(sessions, cat, metric, formula) {
 }
 
 export function chartMetricsFor(cat) {
+  if (cat === 'weight_time') return [{ id:'weight', label:'Heaviest weight', kind:'weight' }, { id:'time', label:'Total time', kind:'time' }];
   if (hasLoadRecords(cat)) {
     return [
       { id: 'e1rm', label: 'Est. 1RM', kind: 'weight' },

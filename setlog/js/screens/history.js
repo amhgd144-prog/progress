@@ -15,7 +15,7 @@ import {
   ProfileSwitcher, ProfileBadge,
 } from '../ui.js';
 import {
-  fmt, fmtDur, startOfMonth, addMonths, startOfDay, startOfWeek, addDays, DAY, toLocalInput, fromLocalInput, plural, fmtNum,
+  uid, fmt, fmtDur, startOfMonth, addMonths, startOfDay, startOfWeek, addDays, DAY, toLocalInput, plural, fmtNum,
 } from '../util.js';
 import { volume, setText, setLabels, w as fmtW, wUnit } from '../format.js';
 import { shareText } from '../io.js';
@@ -40,9 +40,9 @@ export function WorkoutCard({ w, onClick }) {
       <div class="h">${tr('Exercise')}</div><div class="h" style="text-align:right">${tr('Best set')}</div>
       ${lines.map((e) => {
         const ex = S.exercises.get(e.exerciseId);
-        const b = bestSet(e.sets, ex?.category, S.settings.formula);
+        const b = bestSet(e.sets, e.category || ex?.category, S.settings.formula);
         return html`<div class="ellipsis" key=${e.id + 'n'}>${e.sets.length} × ${ex?.name || tr('Unknown exercise')}</div>
-          <div class="v" key=${e.id + 'v'}>${b ? setText(b, ex?.category) : ''}</div>`;
+          <div class="v" key=${e.id + 'v'}>${b ? setText(b, e.category || ex?.category) : ''}</div>`;
       })}
     </div>
     ${w.exercises.length > 6 && html`<div class="more">${tr('+ {n} more', { n: w.exercises.length - 6 })}</div>`}
@@ -54,17 +54,18 @@ export function HistoryTab() {
   const [view, setView] = useState('list');
   const [limit, setLimit] = useState(30);
   const ws = workoutsFor(S.activeProfile);
+  const past = html`<button class="btn btn-tinted btn-block past-log" onClick=${() => push('workout-edit', { forProfile: S.activeProfile })}>+ Log past workout</button>`;
   const toggle = html`<button class="nav-btn" id="history-view" onClick=${() => setView(view === 'list' ? 'cal' : 'list')}
     aria-label=${view === 'list' ? tr('Show calendar') : tr('Show list')}><${Icon} name=${view === 'list' ? 'calendar' : 'list'} /></button>`;
   if (!ws.length) {
     return html`<${Screen} large=${tr('History')}>
-      <div style="margin-bottom:12px"><${ProfileSwitcher} /></div>
+      <div style="margin-bottom:12px"><${ProfileSwitcher} /></div>${past}
       <${Empty} icon="history" title=${tr('No workouts yet')} text=${tr('Finished workouts land here with their best sets, records and totals. Coming from Strong? Import your history in Profile → Settings.')} />
     <//>`;
   }
   if (view === 'cal') {
     return html`<${Screen} large=${tr('History')} nav=${{ right: toggle }}>
-      <div style="margin-bottom:12px"><${ProfileSwitcher} /></div>
+      <div style="margin-bottom:12px"><${ProfileSwitcher} /></div>${past}
       <${Calendar} ws=${ws} />
     <//>`;
   }
@@ -77,7 +78,7 @@ export function HistoryTab() {
   }
   const monthCount = (m) => ws.filter((w) => startOfMonth(w.startedAt) === m).length;
   return html`<${Screen} large=${tr('History')} nav=${{ right: toggle }}>
-    <div style="margin-bottom:6px"><${ProfileSwitcher} /></div>
+    <div style="margin-bottom:6px"><${ProfileSwitcher} /></div>${past}
     ${groups.map((g) => html`<div key=${g.m}>
       <div class="month-head"><h3>${fmt.monthYear(g.m)}</h3><span>${plural(monthCount(g.m), 'workout')}</span></div>
       ${g.items.map((w) => html`<${WorkoutCard} key=${w.id} w=${w} onClick=${() => push('workout-detail', { id: w.id })} />`)}
@@ -144,7 +145,7 @@ export function workoutAsText(w) {
     const ex = S.exercises.get(e.exerciseId);
     lines.push('', ex?.name || tr('Exercise'));
     const labels = setLabels(e.sets);
-    e.sets.forEach((s, i) => lines.push(`  ${labels[i].padEnd(2)} ${setText(s, ex?.category)}`));
+    e.sets.forEach((s, i) => lines.push(`  ${labels[i].padEnd(2)} ${setText(s, e.category || ex?.category)}`));
     if (e.notes) lines.push(`  ${tr('“{name}”', { name: e.notes })}`);
   }
   return lines.join('\n');
@@ -227,10 +228,10 @@ export function WorkoutDetailScreen({ id }) {
         ${e.notes && html`<div class="small muted" style="margin:-2px 0 6px">${e.notes}</div>`}
         ${e.sets.map((s, i) => {
           const flags = prSets.get(s.id);
-          const oneRm = ex && hasLoadRecords(ex.category) && s.type !== 'warmup' ? est1RM(s.w, s.r, S.settings.formula) : 0;
+          const oneRm = ex && hasLoadRecords(e.category || ex.category) && s.type !== 'warmup' ? est1RM(s.w, s.r, S.settings.formula) : 0;
           return html`<div class="dset" key=${s.id || i}>
             <span class=${'n ' + s.type}>${labels[i]}</span>
-            <span>${setText(s, ex?.category)}</span>
+            <span>${setText(s, e.category || ex?.category)}</span>
             <span class="r">${flags ? html`<span class="pr-flag"><${Icon} name="trophy" />${flags.map((f) => PR_LABEL[f]).join(' · ')}</span>`
               : oneRm ? `1RM ${fmtW(oneRm, 1)}` : ''}</span>
           </div>`;
@@ -238,18 +239,20 @@ export function WorkoutDetailScreen({ id }) {
       </div>`;
     })}
     <div class="stack" style="margin-top:18px">
+      <button class="btn btn-tinted btn-block" onClick=${() => push('workout-edit', {id:w.id})}>Edit workout</button>
       <button class="btn btn-tinted btn-block" onClick=${() => repeatWorkoutFlow(w, pid)}><${Icon} name="play" />${tr('Do this workout again')}</button>
     </div>
   <//>`;
 }
 
-export function WorkoutEditScreen({ id, navKey }) {
+export function WorkoutEditScreen({ id, navKey, forProfile }) {
   useStore('exercises');
   const force = useForce();
   const dirty = useRef(false);
   useLeaveGuard(navKey, () => dirty.current);
   const [draft] = useState(() => {
-    const w = getWorkout(id);
+    const end = Math.floor(Date.now() / 60000) * 60000;
+    const w = id ? getWorkout(id) : { id:uid(), profileId:forProfile, name:'Workout', exercises:[], startedAt:end-3600000, endedAt:end };
     if (!w) return null;
     return {
       kind: 'edit',
@@ -259,7 +262,7 @@ export function WorkoutEditScreen({ id, navKey }) {
       name: w.name,
       notes: w.notes || '',
       startedAt: w.startedAt,
-      durationMin: String(Math.max(1, Math.round((w.endedAt - w.startedAt) / 60000))),
+      endedAt: w.endedAt || w.startedAt + 3600000, sync: false,
       templateId: w.templateId || null,
       exercises: w.exercises.filter((e) => S.exercises.has(e.exerciseId)).map((e) => {
         const d = entryToDraft(e, S.settings);
@@ -271,18 +274,43 @@ export function WorkoutEditScreen({ id, navKey }) {
   });
   if (!draft) return html`<${Screen} nav=${{ back: '' }}><${Empty} title=${tr('Workout not found')} /><//>`;
   const onChange = () => { dirty.current = true; force(); };
+  const original = id && getWorkout(id);
+  const paired = original && pairedDuoWorkout(original);
+  const local = t => toLocalInput(t) + ':' + String(new Date(t).getSeconds()).padStart(2,'0');
+  const duration = () => draft.endedAt - draft.startedAt;
+  const changeDate = (event, start) => {
+    const field = event.target;
+    const t = new Date(field.value).getTime();
+    if (!Number.isFinite(t)) return;
+    if (local(t).slice(0,16) !== field.value.slice(0,16)) { field.value = ''; toast('Invalid local time'); return; }
+    if (start) {
+      draft.endedAt = t + duration();
+      draft.startedAt = t;
+    } else draft.endedAt = t;
+    onChange();
+  };
   const save = () => {
+    if (!(duration() > 0) || !['edit-start','edit-end','edit-dur'].every(k => document.getElementById(k)?.value)) {
+      toast('Enter a valid start and a later end time'); return;
+    }
+    if (original?.exercises.some(e => !S.exercises.has(e.exerciseId))) { toast('Missing exercise. Restore it before editing.'); return; }
     const exercises = draftEntries(draft, S.settings, S.exercises, {});
     if (!exercises.length) { toast(tr('Keep at least one complete set')); return; }
-    const mins = Math.max(1, Math.round(parseFloat(String(draft.durationMin).replace(',', '.')) || 1));
+    const savedIds = new Set(exercises.flatMap(e => e.sets.map(s => s.id)));
+    const prior = new Set(original?.exercises.flatMap(e => e.sets.map(s => s.id)));
+    if (draft.exercises.some(e => e.sets.some(s => !savedIds.has(s.id) && (prior.has(s.id) || [s.w,s.r,s.d,s.t,s.rpe].some(Boolean))))) {
+      toast('Complete or remove unfinished sets before saving'); return;
+    }
+    if (paired && draft.sync) saveWorkout({...paired, startedAt:draft.startedAt, endedAt:draft.endedAt});
     saveWorkout({
+      ...original,
       id: draft.id,
       profileId: draft.profileId,
       ...(draft.duoGroupId ? { duoGroupId: draft.duoGroupId } : {}),
       name: draft.name.trim() || tr('Workout'),
       notes: draft.notes.trim(),
       startedAt: draft.startedAt,
-      endedAt: draft.startedAt + mins * 60000,
+      endedAt: draft.endedAt,
       templateId: draft.templateId,
       exercises,
       ...(draft.source ? { source: draft.source } : {}),
@@ -302,25 +330,33 @@ export function WorkoutEditScreen({ id, navKey }) {
   const header = html`<div class="stack" style="gap:10px;margin-top:8px">
     <${ProfileBadge} id=${draft.profileId} small />
     <input class="wo-name" value=${draft.name} aria-label=${tr('Workout name')} onInput=${(e) => { draft.name = e.target.value; dirty.current = true; }} />
-    <div class="row">
-      <div class="field grow"><label for="edit-start">${tr('Started')}</label>
-        <input id="edit-start" class="input" type="datetime-local" value=${toLocalInput(draft.startedAt)}
-          onChange=${(e) => { const t = fromLocalInput(e.target.value); if (t) { draft.startedAt = t; onChange(); } }} /></div>
-      <div class="field" style="width:110px"><label for="edit-dur">${tr('Minutes')}</label>
-        <input id="edit-dur" class="input tnum" inputmode="numeric" value=${draft.durationMin}
-          onInput=${(e) => { draft.durationMin = e.target.value; dirty.current = true; }} /></div>
+    <div class="log-dates">
+      <label>Start<input id="edit-start" class="input" type="datetime-local" step="1" value=${local(draft.startedAt)}
+        onChange=${e => changeDate(e,true)} /></label>
+      <label>End<input id="edit-end" class="input" type="datetime-local" step="1" value=${local(draft.endedAt)}
+        onChange=${e => changeDate(e,false)} /></label>
+      <label>Duration (minutes)<input id="edit-dur" class="input" inputmode="decimal"
+        value=${Number((duration()/60000).toFixed(4))}
+        onChange=${e => {
+          const mins = Number(e.target.value.replace(',', '.'));
+          if (!(mins > 0 && Number.isFinite(mins)) || !Number.isFinite(new Date(draft.startedAt + mins * 60000).getTime())) { e.target.value = ''; return; }
+          draft.endedAt = draft.startedAt + Math.round(mins * 60)*1000;
+          onChange();
+        }} /></label>
+      ${paired && html`<label class="pair-check"><input type="checkbox" checked=${draft.sync} onChange=${e=>{draft.sync=e.target.checked;onChange();}} /> Apply these times to ${profileLabel(profileOfRecord(paired))} too</label>
+        <p class="footnote">Sets and notes only change for ${profileLabel(draft.profileId)}.</p>`}
     </div>
     <textarea class="textarea" placeholder=${tr('Workout note')} value=${draft.notes} style="min-height:48px"
       onInput=${(e) => { draft.notes = e.target.value; dirty.current = true; }}></textarea>
   </div>`;
   return html`<${Screen} nav=${{
-    title: tr('Edit workout'),
+    title: id ? tr('Edit workout') : 'Log past workout',
     left: html`<button class="nav-btn" onClick=${cancel}>${tr('Cancel')}</button>`,
     right: html`<button class="nav-btn strong" id="edit-save" onClick=${save}>${tr('Save')}</button>`,
   }}>
     <${WorkoutEditor} draft=${draft} mode="edit" profileId=${draft.profileId} onChange=${onChange} header=${header}
       before=${draft.startedAt} excludeWorkoutId=${draft.id} />
-    <p class="footnote">${tr('Sets without reps (or time) are dropped when you save.')}</p>
+    <p class="footnote">Blank new sets are ignored.</p>
   <//>`;
 }
 

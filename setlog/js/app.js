@@ -11,6 +11,7 @@ import {
 } from './ui.js';
 import { WorkoutSheet, MiniBar } from './sheet.js';
 import { WorkoutTab, TemplateEditScreen, offerSharedTemplate } from './screens/workout.js';
+import { ProgressTab } from './screens/progress.js';
 import { HistoryTab, WorkoutDetailScreen, WorkoutEditScreen } from './screens/history.js';
 import { ExercisesTab, ExerciseDetailScreen } from './screens/exercises.js';
 import { MeasureTab, MeasureDetailScreen } from './screens/measure.js';
@@ -19,9 +20,11 @@ import { beep, unlockAudio } from './sound.js';
 import { backupJSON, saveFile, dateStamp } from './io.js';
 
 const ROOTS = {
-  profile: ProfileTab, history: HistoryTab, workout: WorkoutTab, exercises: ExercisesTab, measure: MeasureTab,
+  progress: ProgressTab, profile: ProfileTab, history: HistoryTab, workout: WorkoutTab, exercises: ExercisesTab, measure: MeasureTab,
 };
+import { MuscleDetail } from './screens/muscles.js';
 const SCREENS = {
+  muscle: MuscleDetail,
   settings: SettingsScreen,
   'workout-detail': WorkoutDetailScreen,
   'workout-edit': WorkoutEditScreen,
@@ -31,6 +34,7 @@ const SCREENS = {
 };
 const TAB_META = {
   profile: { label: tr('Profile'), icon: 'user' },
+  progress: { label: 'Progress', icon: 'trend' },
   history: { label: tr('History'), icon: 'history' },
   workout: { label: tr('Workout'), icon: 'plusCircle' },
   exercises: { label: tr('Exercises'), icon: 'dumbbell' },

@@ -54,6 +54,7 @@ export function entryToDraft(e, st, { asTemplateTargets = false } = {}) {
   return {
     id: uid(),
     exerciseId: e.exerciseId,
+    ...(!asTemplateTargets && e.category ? { category: e.category } : {}),
     notes: e.notes || '',
     showNotes: !!e.notes,
     supersetId: e.supersetId || null,
@@ -93,9 +94,9 @@ export function draftEntries(draft, st, exById, { onlyDone = false, keepEmpty = 
     const ex = exById.get(e.exerciseId);
     if (!ex) continue;
     let sets = e.sets.filter((s) => !onlyDone || s.done).map((s) => draftToSet(s, st));
-    if (!keepEmpty) sets = sets.filter((s) => setIsValid(s, ex.category));
+    if (!keepEmpty) sets = sets.filter((s) => setIsValid(s, e.category || ex.category));
     if (!sets.length && !keepEmpty) continue;
-    const entry = { id: e.id, exerciseId: e.exerciseId, sets };
+    const entry = { id: e.id, exerciseId: e.exerciseId, sets, ...(e.category ? { category:e.category } : {}) };
     if (e.notes && e.notes.trim()) entry.notes = e.notes.trim();
     if (e.supersetId) entry.supersetId = e.supersetId;
     if (e.restSec !== null && e.restSec !== undefined) entry.restSec = e.restSec;

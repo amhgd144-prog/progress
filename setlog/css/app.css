@@ -881,3 +881,65 @@ input::placeholder, textarea::placeholder { color: var(--ink-3); opacity: 0.85; 
 .duo-summary-card .k { font-size: 12px; color: var(--ink-3); font-weight: 600; }
 .duo-summary-card .v { font-size: 20px; font-weight: 750; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .duo-summary-card .sub { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+
+/* Progress and retrospective logging */
+.tab { min-width:0; padding-inline:0; font-size:clamp(9px,2.6vw,11px) }
+.progress-view,.log-dates { display:grid;grid-template-columns:minmax(0,1fr);gap:12px }
+.progress-view {padding-bottom:24px}
+.progress-view .seg button {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pick-ex,.plot,.progress-options {background:var(--surface);border-radius:15px;padding:14px}
+.pick-ex,.progress-controls,.legend,.progress-point {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pick-ex {text-align:left;color:var(--accent-text);font-weight:700}
+.progress-options>div {max-height:225px;overflow:auto}
+.progress-options button {display:block;text-align:left;width:100%;padding:12px 4px;border-bottom:1px solid var(--line)}
+.progress-controls select {min-width:0;flex:1;border:none;color:var(--ink);background:var(--surface);font:inherit;font-size:14px;padding:10px;border-radius:10px}
+.progress-controls label,.pair-check {display:flex;align-items:center;gap:4px;font-size:13px}
+.progress-view input[type=checkbox],.pair-check input {width:18px;height:18px;accent-color:var(--accent)}
+.plot svg {display:block;width:100%;margin:6px 0 10px;fill:var(--ink-2);font-size:11px;font-variant-numeric:tabular-nums}
+.plot small {display:block;color:var(--ink-2);font-size:12px;margin:4px 0}
+.legend,.progress-stats {font-size:14px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.legend {flex-wrap:wrap}
+.progress-point {background:var(--surface-2);border-radius:11px;padding:6px 0;gap:0}
+.progress-point button:not(.point-detail) {min-width:40px;height:48px;font-size:28px;color:var(--accent-text)}
+.progress-point button:disabled,.dialog button:disabled {opacity:.35}
+.point-detail {font-size:14px;flex:1}
+.progress-stats {display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
+.past-log {margin:6px 0 14px}
+.log-dates {background:var(--surface);padding:12px;border-radius:14px}
+.log-dates label {color:var(--ink-2);font-size:13px;font-weight:600}
+.log-dates .input {display:block;margin-top:5px;width:100%;min-width:0;font-size:16px}
+.discard-details p {font-size:13px}
+
+/* Session shortcuts */
+.session-count,.prior,.mrow,.mlegend,.mbars,.anatomy {display:flex;align-items:center;gap:8px}
+.session-count {font-size:12px;margin-top:6px;font-weight:600}
+.session-count span {width:24%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.session-count progress {flex:1;min-width:0;height:9px}
+.fold-text {font-size:13px;padding:6px 14px 11px;color:var(--ink-2)}
+.set-input {touch-action:pan-y}
+.scrubbing {outline:2px solid var(--accent);transform:scale(1.12)}
+.prior {padding:0 12px;color:var(--accent-text);justify-content:space-between;font-size:13px}
+.prior button,.prior summary {padding-block:9px}
+.prior svg {vertical-align:middle;margin-right:5px}
+.recent {max-height:70vh;overflow:auto}
+.mus {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding-bottom:22px}
+.mus .select {width:100%;min-width:0;flex:1;font-size:14px}
+.mus details,.mhistory,.mus>.mrow {background:var(--surface);border-radius:13px;padding:13px}
+.mus summary {color:var(--accent-text);font-size:14px;font-weight:600;cursor:pointer}
+.mus details p,.mus small,.mhistory small {color:var(--ink-2);font-size:13px;line-height:1.45}
+.mrow {justify-content:space-between;width:100%;padding:12px 2px;border-bottom:1px solid var(--line);font-size:14px;text-align:left}
+.mrow span:last-child {text-align:right;color:var(--ink-2)}
+.mrow b {color:var(--accent-text);white-space:nowrap}
+.anatomy {padding:10px 0;background:var(--surface);border-radius:14px;text-align:center;justify-content:center}
+.anatomy>div {width:48%}
+.anatomy svg {width:100%;display:block;max-height:340px}
+.anatomy path[data-muscle] {cursor:pointer;transition:fill .15s}
+.anatomy path[data-muscle]:active {stroke:var(--accent)}
+.mlegend {justify-content:center;font-size:12px;margin:10px 0}
+.mlegend i,.mrow i {display:inline-block;border-radius:4px;width:18px;height:14px;vertical-align:middle}
+.mrow i {margin-right:9px}
+.mhistory {display:grid;gap:4px;width:100%;text-align:left;font-size:14px;overflow-wrap:anywhere}
+.mbars {align-items:flex-end;justify-content:space-around;font-size:12px;margin:18px 0 6px;gap:3px}
+.mbars div {text-align:center;flex:1}
+.mbars i {width:60%;display:block;background:var(--accent);margin:6px auto;border-radius:4px 4px 0 0}
+.mbars small {font-size:10px}

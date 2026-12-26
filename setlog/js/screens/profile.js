@@ -195,7 +195,8 @@ async function doRestore() {
     ok: tr('Replace'), destructive: true,
   });
   if (!ok) return;
-  await replaceAllData(d);
+  try { await replaceAllData(d); }
+  catch { toast('Restore failed. Check storage and the backup file.'); return; }
   toast(tr('Backup restored'));
 }
 
@@ -204,6 +205,9 @@ async function doStrongImport() {
   const targetName = profileLabel(targetPid);
   const f = await pickFile('.csv,text/csv,text/comma-separated-values,application/csv,text/plain');
   if (!f) return;
+  if (/^\uFEFF?Profile,Date,/i.test(f.text) && !await confirmDialog({
+    title:'Combined CSV', message:'Import only rows for ' + targetName + '? Switch profiles and import again for the other person.', ok:'Import'
+  })) return;
   let units = { weightUnit: S.settings.unit, distUnit: S.settings.distUnit, profileId: targetPid };
   let res;
   try { res = parseStrongCSV(f.text, units); } catch (e) { toast(e.message); return; }

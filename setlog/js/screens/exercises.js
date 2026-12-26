@@ -3,7 +3,7 @@ import { tr } from '../i18n.js';
 import { html, useState, useMemo } from '../lib.js';
 import { Icon } from '../icons.js';
 import {
-  S, useStore, stats, exerciseList, updateExercise, deleteExercise, mergeExercise, exerciseUsage,
+  S, profileLabel, useStore, stats, exerciseList, updateExercise, deleteExercise, mergeExercise, exerciseUsage,
   allSessions, allSessionsAllProfiles, withProfileCalc,
 } from '../store.js';
 import {
@@ -80,10 +80,10 @@ export function ExercisesTab() {
   <//>`;
 }
 
-export function ExerciseDetailScreen({ id }) {
+export function ExerciseDetailScreen({ id, profileId }) {
   useStore('exercises', 'workouts', 'settings', 'profiles', 'profile', 'activeProfile', 'measurements');
   const ex = S.exercises.get(id);
-  const pid = S.activeProfile;
+  const pid = profileId || S.activeProfile;
   const sessions = stats(pid).byExercise.get(id) || [];
   const every = allSessions(id, pid);
   const [tab, setTab] = useState(sessions.length >= 2 ? 'charts' : every.length ? 'history' : 'about');
@@ -149,7 +149,7 @@ export function ExerciseDetailScreen({ id }) {
   return html`<${Screen} nav=${{ back: '', title: ex.name, right: html`<button class="nav-btn" onClick=${menu} aria-label=${tr('Exercise options')}><${Icon} name="more" /></button>` }}>
     <h1 class="large-title" style="font-size:26px;margin-bottom:4px">${ex.name}</h1>
     <p class="subtitle" style="margin:0 0 12px">${BODY_PART_LABEL[ex.bodyPart] || tr('Other')} · ${CATEGORY_LABEL[ex.category]}</p>
-    <div style="margin-bottom:10px"><${ProfileSwitcher} compact /></div>
+    <div style="margin-bottom:10px">${profileId?profileLabel(pid):html`<${ProfileSwitcher} compact />`}</div>
     <${Seg} value=${tab} onChange=${setTab} id="exercise-tabs" options=${[
       { value: 'about', label: tr('About') }, { value: 'history', label: tr('History') },
       { value: 'charts', label: tr('Charts') }, { value: 'records', label: tr('Records') }]} />
@@ -195,7 +195,7 @@ function ExHistory({ ex, sessions }) {
         <h4 style="display:flex;justify-content:space-between;gap:8px"><button onClick=${() => push('workout-detail', { id: s.workoutId })}>${s.name}</button>
           <span class="muted small" style="font-weight:500">${fmt.short(s.startedAt)}</span></h4>
         ${s.entry.sets.map((set, i) => html`<div class="dset" key=${i}>
-          <span class=${'n ' + set.type}>${labels[i]}</span><span>${setText(set, ex.category)}</span>
+          <span class=${'n ' + set.type}>${labels[i]}</span><span>${setText(set, s.entry.category || ex.category)}</span>
           <span class="r">${load && set.type !== 'warmup' && set.w > 0 && set.r > 0 ? `1RM ${fmtW(est1RM(set.w, set.r, S.settings.formula), 1)}` : ''}</span></div>`)}
       </div>`;
     })}
@@ -258,6 +258,7 @@ function ExRecords({ ex, sessions, profileId }) {
     if (rec.volume) cards.push(card(tr('Best set volume'), rec.volume, wu(rec.volume.value), `${fmtW(rec.volume.w)} × ${rec.volume.r}`));
     if (rec.sessionVolume) cards.push(card(tr('Best session volume'), rec.sessionVolume, wu(rec.sessionVolume.value)));
   }
+  if (ex.category === 'weight_time' && rec.weight) cards.push(card(tr('Heaviest weight'), rec.weight, wu(rec.weight.value), fmtClock(rec.weight.t)));
   if (rec.reps && (ex.category === 'reps' || ex.category === 'assisted_bw' || ex.category === 'weighted_bw')) cards.push(card(tr('Most reps'), rec.reps, fmtNum(rec.reps.value, 0), rec.reps.w ? `${fmtW(rec.reps.w)} ${wUnit()}` : ''));
   if (rec.distance) cards.push(card(tr('Longest distance'), rec.distance, dist(rec.distance.value)));
   if (rec.time) cards.push(card(tr('Longest time'), rec.time, fmtClock(rec.time.value)));

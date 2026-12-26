@@ -27,6 +27,8 @@ export function parseStrongCSV(text, opts = {}) {
     return csv.parseStrongCSV(text, {
       ...opts,
       profileId,
+      profileName: profileLabel(profileId),
+      otherProfileName: profileLabel(profileId === 'p1' ? 'p2' : 'p1'),
       findExercise: findExerciseByName,
       hasExercise: (id) => S.exercises.has(id),
       workouts: workoutsFor(profileId),
@@ -59,7 +61,16 @@ export const exportCSV = (opts = {}) => {
 // ---------- JSON backup ----------
 export const backupJSON = () => backup.makeBackup(snapshot(), APP_VERSION);
 export function parseBackup(text) {
-  try { return backup.parseBackup(text, SEED_EXERCISES); } catch (e) { throw translated(e); }
+  try {
+    const parsed = backup.parseBackup(text, SEED_EXERCISES);
+    for (const w of parsed.data.workouts) {
+      if (!Array.isArray(w.exercises) || !Number.isFinite(new Date(w.startedAt).getTime()) ||
+          !Number.isFinite(w.startedAt) || (w.endedAt != null && !Number.isFinite(w.endedAt)))
+        throw new Error('Invalid workout or date. Nothing was replaced.');
+    }
+    if (parsed.data.templates.some(t => !Array.isArray(t.exercises))) throw new Error('Invalid template. Nothing was replaced.');
+    return parsed;
+  } catch (e) { throw translated(e); }
 }
 
 // ---------- files ----------

@@ -142,7 +142,11 @@ export function editExercise(ex, preset = {}) {
   return openScreenModal((close) => html`<${ExerciseForm} ex=${ex} preset=${preset} close=${close} />`);
 }
 
+import {mapping} from './core/muscles.js';
+import {MusclePicker} from './screens/muscles.js';
 function ExerciseForm({ ex, preset, close }) {
+  const [muscles,change]=useState(()=>mapping(ex));
+  const [increment,step]=useState(ex?.increment||2.5);
   const [name, setName] = useState(ex?.name || preset.name || '');
   const [category, setCategory] = useState(ex?.category || preset.category || 'machine');
   const [bodyPart, setBodyPart] = useState(ex?.bodyPart || preset.bodyPart || 'chest');
@@ -154,6 +158,10 @@ function ExerciseForm({ ex, preset, close }) {
     if (!n) { toast(tr('Give the exercise a name')); return; }
     const dupe = findExerciseByName(n);
     if (dupe && dupe.id !== ex?.id) { toast(tr('“{name}” already exists', { name: dupe.name })); return; }
+    if (ex && category !== ex.category && S.active?.exercises.some(e=>e.exerciseId === ex.id)) {
+      toast('Finish the active workout before changing this exercise type.');
+      return;
+    }
     const used = ex ? allSessionsAllProfiles(ex.id).length : 0;
     if (ex && used && category !== ex.category) {
       const same = loggedFields(category).join() === loggedFields(ex.category).join();
@@ -161,16 +169,16 @@ function ExerciseForm({ ex, preset, close }) {
         title: tr('Change what you log?'),
         message: same
           ? tr('“{name}” is in {n}. Their sets stay as they are, but records and volume are worked out the new way.', { name: ex.name, n: plural(used, 'workout') })
-          : tr('“{name}” is in {n}, logged with other fields. Those sets may show up empty or incomplete afterwards.', { name: ex.name, n: plural(used, 'workout') }),
+          : 'Your old sets keep their original format.',
         ok: tr('Change'), destructive: !same,
       });
       if (!ok) return;
     }
     if (ex) {
-      updateExercise(ex.id, { name: n, category, bodyPart, notes });
+      updateExercise(ex.id, { name: n, category, bodyPart, notes, muscles, increment:+increment||2.5 });
       close(S.exercises.get(ex.id));
     } else {
-      close(addExercise({ name: n, category, bodyPart, notes }));
+      close(addExercise({ name: n, category, bodyPart, notes, muscles, increment:+increment||2.5 }));
     }
   };
   return html`
@@ -193,6 +201,9 @@ function ExerciseForm({ ex, preset, close }) {
         <textarea id="ex-notes" class="textarea" value=${notes} placeholder=${tr('Setup, cues, seat height…')}
           onInput=${(e) => setNotes(e.target.value)}></textarea></div>
       <p class="footnote">${tr(CATEGORY_HELP[category])}</p>
+      ${loggedFields(category).includes('w')&&html`<label>Swipe increment (${S.settings.unit})
+        <select class="select" onChange=${e=>step(+e.target.value)}>${[0.25,.5,1,1.25,2,2.5,5,10].map(x=>html`<option selected=${x===increment} value=${x}>${x}</option>`)}</select></label>`}
+      <${MusclePicker} map=${muscles} change=${change}/>
     </div></div>`;
 }
 
@@ -204,6 +215,7 @@ const CATEGORY_HELP = {
   assisted_bw: 'Assistance weight × reps. Less assistance means progress.',
   reps: 'Reps only, e.g. push-ups or pull-ups.',
   cardio: 'Distance and time, with pace.',
+  weight_time: 'Weight and duration, e.g. a loaded hold or farmer’s walk.',
   duration: 'Time only, e.g. planks.',
 };
 export { CATEGORY_LABEL };

@@ -105,6 +105,7 @@ function inferCategory(name, rows) {
   const anyW = rows.some((r) => r.w > 0);
   const anyR = rows.some((r) => r.r > 0);
   const anyT = rows.some((r) => r.t > 0);
+  if (anyT && anyW && !anyR && !anyDist) return 'weight_time';
   if (anyDist) return 'cardio';
   if (n.includes('(assisted)')) return 'assisted_bw';
   if (n.includes('(weighted)')) return 'weighted_bw';
@@ -161,6 +162,7 @@ function missingNotes(w, notes, entries) {
 }
 
 const HEADER_ALIASES = {
+  profile: ['profile'],
   date: ['date'],
   workout: ['workout name', 'workout'],
   duration: ['duration', 'workout duration'],
@@ -204,6 +206,11 @@ export function parseStrongCSV(text, opts = {}) {
     throw new Error('This doesn’t look like a Strong export — it needs “Date” and “Exercise Name” columns.');
   }
   const get = (r, key) => (col[key] >= 0 ? (r[col[key]] ?? '').trim() : '');
+  // Combined CSV exports can contain two people at the exact same timestamp.
+  if (col.profile >= 0) {
+    if (!opts.profileName || opts.profileName === opts.otherProfileName) throw new Error('Use a single-profile CSV or distinct profile names.');
+    if (!rows.slice(1).some(r=>get(r,'profile')===opts.profileName)) throw new Error('No matching profile in this file. Select the original profile before importing.');
+  }
   const parseDate = parseDateFactory(rows.slice(1, 200).map((r) => get(r, 'date')));
   const defW = opts.weightUnit || 'kg';
   const defD = opts.distUnit || 'km';
@@ -213,6 +220,7 @@ export function parseStrongCSV(text, opts = {}) {
   let restRows = 0;
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i];
+    if (col.profile >= 0 && get(r,'profile') !== opts.profileName) continue;
     const dateStr = get(r, 'date');
     const exName = get(r, 'exercise');
     const startedAt = parseDate(dateStr);
@@ -267,7 +275,7 @@ export function parseStrongCSV(text, opts = {}) {
     if (d !== null && d > 0) set.d = Math.round(d * 100000) / 100000;
     if (t !== null && t > 0) set.t = Math.round(t);
     if (rpe !== null && rpe > 0) set.rpe = rpe;
-    if (set.r > 0 && set.w === undefined) set.w = 0;
+    if ((set.r > 0 || (set.t && findExercise(exName)?.category === 'weight_time')) && set.w === undefined) set.w = 0;
     if (!(set.r > 0 || set.d > 0 || set.t > 0)) { skippedRows++; continue; }
     last.sets.push(set);
   }
@@ -307,6 +315,12 @@ export function parseStrongCSV(text, opts = {}) {
   for (const g of groups.values()) {
     const entries = g.entries.filter((e) => e.sets.length).map((e) => {
       const entry = { id: uid(), exerciseId: byName.get(e.name), sets: e.sets };
+      const category = findExercise(e.name)?.category;
+      if (category === 'weight_time' && e.sets.every(s=>s.r && !s.t)) entry.category = inferCategory(e.name,e.sets);
+      if (e.sets.every(s => s.t && !s.r && !s.d) && e.sets.some(s => s.w != null)) {
+        entry.category = 'weight_time';
+        for (const s of entry.sets) s.w ??= 0;
+      }
       if (e.notes) entry.notes = e.notes;
       if (e.restSec) entry.restSec = e.restSec;
       return entry;
@@ -328,7 +342,7 @@ export function parseStrongCSV(text, opts = {}) {
       name: g.name,
       notes: g.notes || '',
       startedAt: g.startedAt,
-      endedAt: g.startedAt + Math.max(60, g.durationSec || 0) * 1000,
+      endedAt: g.startedAt + (g.durationSec || 60) * 1000,
       templateId: null,
       exercises: entries,
       source: 'strong',
@@ -363,7 +377,9 @@ export function parseStrongCSV(text, opts = {}) {
 function pad(n) { return String(n).padStart(2, '0'); }
 /** Workout duration the way Strong writes it ("1h 5m", "45m"), whatever the app language. */
 export function strongDuration(ms) {
-  const min = Math.max(0, Math.round((ms || 0) / 60000));
+  const seconds = Math.max(0, Math.round((ms || 0) / 1000));
+  if (seconds % 60) return Math.floor(seconds / 60) + 'm ' + seconds % 60 + 's';
+  const min = seconds / 60;
   const h = Math.floor(min / 60), m = min % 60;
   if (!h) return `${m}m`;
   return m ? `${h}h ${m}m` : `${h}h`;

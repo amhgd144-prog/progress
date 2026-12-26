@@ -12,6 +12,7 @@ export const CATEGORIES = [
   { id: 'assisted_bw', label: 'Assisted bodyweight' },
   { id: 'reps', label: 'Reps only' },
   { id: 'cardio', label: 'Cardio (distance + time)' },
+  { id: 'weight_time', label: 'Weight + Time' },
   { id: 'duration', label: 'Duration' },
 ];
 export const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));

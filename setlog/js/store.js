@@ -31,7 +31,7 @@ export {
   validProfileId,
 } from './core/duo.js';
 
-export const APP_VERSION = '1.7.0';
+export const APP_VERSION = '2.0.0';
 
 export const DEFAULT_SETTINGS = {
   unit: 'kg',
@@ -421,7 +421,7 @@ export function allSessionsAllProfiles(exerciseId) {
  * With the "same template" setting, sessions from the same template come first.
  */
 export function previousSets(exerciseId, { before = Infinity, excludeWorkoutId = null, templateId = null, profileId = S.activeProfile } = {}) {
-  return previousSetsFrom(stats(profileId).byExercise.get(exerciseId), {
+  return previousSetsFrom(stats(profileId).byExercise.get(exerciseId)?.filter(({entry}) => !entry.category || entry.category === S.exercises.get(exerciseId)?.category), {
     before, excludeWorkoutId, templateId: S.settings.prevSource === 'template' ? templateId : null,
   });
 }
@@ -476,10 +476,10 @@ export function findExerciseByName(name) {
   return null;
 }
 
-export function addExercise({ name, category, bodyPart, notes = '' }) {
+export function addExercise({ name, category, bodyPart, muscles, increment, notes = '' }) {
   let id = 'c-' + slug(name);
   if (!id || id === 'c-' || S.exercises.has(id)) id = 'c-' + uid();
-  const ex = { id, name: name.trim(), category, bodyPart, notes, createdAt: Date.now() };
+  const ex = { id, name: name.trim(), category, bodyPart, notes, muscles, increment, createdAt: Date.now() };
   S.exercises.set(id, ex);
   save('exercises', ex);
   emit('exercises');
@@ -488,6 +488,20 @@ export function addExercise({ name, category, bodyPart, notes = '' }) {
 export function updateExercise(id, patch) {
   const ex = S.exercises.get(id);
   if (!ex) return;
+  // Keep the interpretation of old entries when the user changes the logging type.
+  if (patch.category && patch.category !== ex.category) {
+    for (const workout of S.workouts) {
+      let changed = false;
+      for (const entry of workout.exercises) {
+        if (entry.exerciseId === id && !entry.category) {
+          entry.category = ex.category;
+          changed = true;
+        }
+      }
+      if (changed) save('workouts', workout);
+    }
+    emit('workouts');
+  }
   Object.assign(ex, patch);
   save('exercises', { ...ex });
   emit('exercises');

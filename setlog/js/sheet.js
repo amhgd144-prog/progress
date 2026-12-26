@@ -34,13 +34,18 @@ function duoSummaryLine(byProfile) {
 
 function confirmDiscard(a, title) {
   const p = countActiveProgress(a);
-  const base = p.done ? tr('Everything you logged in it will be deleted.')
-    : p.typed ? tr('The numbers you typed in it will be lost.') : tr('Nothing has been logged yet.');
-  const duoLine = isDuoActive(a) ? duoSummaryLine(p.byProfile) : '';
+  const summary = Object.entries(p.byProfile).map(([pid, counts]) => {
+    const n = a.exercises.filter(e => {
+      const lane = isDuoActive(a) ? e.byProfile?.[pid] : e;
+      return lane && !lane.skipped && lane.sets.some(s => s.done);
+    }).length;
+    return profileLabel(pid) + ' · ' + plural(n, 'exercise') + ' · ' + plural(counts.done, 'set') + ' completed · ' + counts.typed + ' unfinished';
+  });
   return confirmDialog({
-    title,
-    message: duoLine ? `${duoLine} — ${base}` : base,
-    ok: tr('Discard'), cancel: tr('Keep going'), destructive: true,
+    title, message: 'This permanently removes all entries in this session' +
+      (isDuoActive(a) ? ' for both people.' : '.') + ' This cannot be undone.',
+    extra: html`<div class="discard-details">${summary.map(line => html`<p>${line}</p>`)}</div>`,
+    ok: 'Discard workout', cancel: 'Keep workout', destructive: true,
   });
 }
 
@@ -57,8 +62,7 @@ export async function beginWorkout(opts = {}) {
     });
     if (c === 'resume') { openSheet(); return; }
     if (c !== 'new') return;
-    const p = countActiveProgress(S.active);
-    if ((p.done || p.typed) && !(await confirmDiscard(S.active, tr('Discard “{name}”?', { name: runningLabel })))) return;
+    if (!(await confirmDiscard(S.active, tr('Discard “{name}”?', { name: runningLabel })))) return;
     discardActive();
   }
   startWorkout(opts);
@@ -150,6 +154,7 @@ function RestModal({ close, profileId }) {
 }
 
 // ---------- sheet ----------
+import {ProgressBars} from './workout-controls.js';
 export function WorkoutSheet() {
   useStore('active', 'nav', 'settings', 'exercises', 'workouts', 'profiles', 'profile');
   const a = S.active;
@@ -196,6 +201,7 @@ export function WorkoutSheet() {
       <span><${Icon} name="calendar" />${fmt.medium(a.startedAt)}</span>
       <span class="tnum"><${Icon} name="clock" />${tr('Started {time}', { time: fmt.time(a.startedAt) })}</span>
     </div>
+    <${ProgressBars} a=${a}/>
     ${a.templateNotes && html`<div class="card small ink2 tpl-notes"><${Icon} name="note" size=${16} /><span>${a.templateNotes}</span></div>`}
     ${(a.showNotes || a.notes) && html`<textarea class="textarea wo-notes" placeholder=${tr('How did it go?')} value=${a.notes}
       onInput=${(e) => { a.notes = e.target.value; touchActive(); }}></textarea>`}
@@ -267,11 +273,7 @@ export async function finishFlow() {
     let mode = 'done';
 
     if (totalDone === 0 && unfinished === 0) {
-      const ok = await confirmDialog({
-        title: tr('Nothing logged yet'),
-        message: tr('Check off at least one set to save this workout. Discard it instead?'),
-        ok: tr('Discard workout'), cancel: tr('Keep going'), destructive: true,
-      });
+      const ok = await confirmDiscard(a, 'Discard this workout?');
       if (ok) { discardActive(); closeSheet(); }
       return;
     }
@@ -322,11 +324,7 @@ export async function finishFlow() {
   const unfinished = pending.length;
   let mode = 'done';
   if (done === 0 && unfinished === 0) {
-    const ok = await confirmDialog({
-      title: tr('Nothing logged yet'),
-      message: tr('Check off at least one set to save this workout. Discard it instead?'),
-      ok: tr('Discard workout'), cancel: tr('Keep going'), destructive: true,
-    });
+    const ok = await confirmDiscard(a, 'Discard this workout?');
     if (ok) { discardActive(); closeSheet(); }
     return;
   }

@@ -10,7 +10,7 @@ import {
 import { uid } from './util.js';
 
 // ---------- navigation ----------
-export const TABS = ['profile', 'history', 'workout', 'exercises', 'measure'];
+export const TABS = ['profile', 'history', 'workout', 'progress', 'exercises', 'measure'];
 export const nav = {
   tab: 'workout',
   stacks: Object.fromEntries(TABS.map((t) => [t, []])),
@@ -82,13 +82,29 @@ function ConfirmDialog({ props, close }) {
   const {
     title, message, ok = tr('OK'), cancel = tr('Cancel'), destructive = false, extra = null,
   } = props;
+  const [armed, arm] = useState(!destructive);
+  const safe = useRef();
+  useEffect(() => {
+    if (!destructive) return;
+    safe.current?.focus();
+    const timer = setTimeout(() => arm(true), 450);
+    const marker = { confirm: crypto.randomUUID?.() || String(Date.now()) };
+    const back = () => close(false);
+    history.pushState(marker, '', location.href);
+    window.addEventListener('popstate', back, { once: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('popstate', back);
+      if (history.state?.confirm === marker.confirm) history.back();
+    };
+  }, []);
   return html`<div class="dialog" role="alertdialog" aria-modal="true" aria-label=${title}>
     ${title && html`<h3>${title}</h3>`}
     ${message && html`<p>${message}</p>`}
     ${extra}
     <div class="btns two">
-      ${cancel && html`<button class="btn" onClick=${() => close(false)}>${cancel}</button>`}
-      <button class=${'btn ' + (destructive ? 'btn-danger' : 'btn-primary')} onClick=${() => close(true)}>${ok}</button>
+      ${cancel && html`<button ref=${safe} class="btn" onClick=${() => close(false)}>${cancel}</button>`}
+      <button class=${'btn ' + (destructive ? 'btn-danger' : 'btn-primary')} disabled=${!armed} onClick=${() => armed && close(true)}>${ok}</button>
     </div>
   </div>`;
 }

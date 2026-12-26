@@ -1,3 +1,3 @@
 # Setlog app folder
 
-This folder is the app itself: it's what the GitHub Pages workflow deploys. For features, installation, hosting and development notes, see the [main README](../README.md).
+This directory contains the static app used by the tests and local preview. Mirror runtime changes to the repository root for Pages. For installation, hosting and development, see the [main README](../README.md) and [agent instructions](../AGENTS.md).

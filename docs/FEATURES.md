@@ -2,6 +2,10 @@
 
 In 2.0.2 the muscle map and list cover 30 groups. Quadratus lumborum is a deep muscle shown approximately on the lower back. Use Exercises → More options → Show hidden exercises to review retired entries. Hiding keeps their workout records and IDs intact.
 
+Front and back are shown together. Tapping either side selects the same group. Upper chest and Chest are separate. Mid back is a back group. Other chest contours have no separate statistics. The map uses native SVG titles and click targets. Dedicated hold identification, zoom and pan are pending.
+
+The overview supports Weighted, Direct, Indirect and Stabilizer counts over 7, 14, 30 or 90 days or all time. Detail always shows six weekly **weighted** bars, regardless of overview metric and period. See [calculation rules](CALCULATIONS.md).
+
 Upgrades refresh original built-in labels while retaining user-edited names and muscle overrides. Both the original and current labels of the 2.0.1 additions are recognized when checking for matching custom exercises.
 
 The 210 built-ins include bilateral and unilateral H-rows, chest-supported T-bar rows, Kelso shrugs, machine wrist curls, timed holds and carries. A supported split squat uses hand support with both feet on the floor. A weighted reverse crunch assumes a pelvic curl with a load held between the legs.

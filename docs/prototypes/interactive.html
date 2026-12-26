@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Setlog Duo · Interactive muscle map</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#17273d;background:#edf1f6;font:14px/1.45 system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:24px 16px}
+header,.row,nav,.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+h1,h2,p{margin:0}
+h1{font-size:26px;letter-spacing:-1px}
+h2{font-size:17px;letter-spacing:-.4px}
+small{color:#245cae;letter-spacing:1.6px;font-weight:700}
+button,select,summary{font:inherit;font-weight:600;cursor:pointer}
+button,select{color:inherit;background:white;border:1px solid #cad4df;border-radius:10px;padding:9px 12px;min-height:41px}
+button:hover,select:hover{border-color:#206fea}
+section{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+article{color:var(--map-ink);background:var(--map-surface);border-radius:19px;padding:16px;border:1px solid #71829928}
+.tag{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;opacity:.75}
+.canvas{height:340px;margin:12px auto}
+.legend{font-size:12px;justify-content:center;min-height:32px}
+i{display:inline-block;background:var(--swatch);width:13px;height:13px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+.legend button{background:transparent;color:inherit;border:1px solid transparent;font-size:12px;padding:6px;min-height:34px}
+.legend button[aria-pressed=true]{border-color:currentColor}
+output{display:block;text-align:center;font-size:13px;min-height:22px;margin-top:5px}
+.tools,details{padding:16px;background:white;border-radius:16px;margin-top:14px}
+.tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.tools select{flex:1;min-width:0}
+details p{margin:12px 0}
+.palette{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px;margin:12px 0}
+.palette label{display:flex;align-items:center;gap:6px}
+input{width:34px;height:34px;border:none;background:none;cursor:pointer}
+@media(max-width:730px){
+ section{grid-template-columns:1fr}
+ main{padding:14px 12px}
+ article{padding:12px 8px}
+ .row{padding:0 6px}
+ .canvas{height:auto;aspect-ratio:1120/1254;max-height:340px}
+ .legend{gap:4px}
+ .tools select{flex-basis:100%}
+}
+</style>
+<main>
+<header><div><small>SETLOG DUO &nbsp; / &nbsp; STUDY 05</small><h1>Interactive muscle map</h1></div>
+<nav><button id="reset">Reset sample</button><button id="customize">Edit themes</button></nav></header>
+<section></section>
+<div class="tools">
+<label for="group">All 30 groups</label>
+<select id="group"><option value="">Choose a muscle</option></select>
+<button id="apply">Assign primary</button>
+</div>
+<details id="themes"><summary>Customize and export themes</summary>
+<p>Changes apply to this page until reload. Save your colors as CSS for reuse. The SVG export uses the current colors and includes the muscle IDs.</p>
+<div id="editors"></div>
+<button id="css">Save both themes as CSS</button>
+</details>
+<details><summary>How to use this study</summary>
+<p>Tap a heatmap region to inspect its sample intensity. Choose a role on either assignment map, then tap a muscle to assign it. Repeat the same role to clear it. Both themes share the same sample data. The group menu provides keyboard access and an alternative for small regions.</p>
+<p>Grip is represented by the hands. The lower back shows an approximate projection of quadratus lumborum. This standalone study never reads or changes workout data.</p>
+</details>
+</main>
+<script src="muscle-map.js"></script>
+<script>
+const {mount,labels} = SetlogMuscleMap
+const roles = ['Primary','Secondary','Stabilizer']
+const tokens = ['surface','ink','body','rest','heat1','heat2','heat3','heat4','heat5','primary','secondary','stabilizer']
+const colors = ['#badfff','#86c3fe','#499eff','#2477eb','#094bc0','#206fea','#88c4ff','#d99932']
+const defaults = {
+  Light:['#ffffff','#17273d','#cdd5de','#bacbdc',...colors],
+  Dark:['#16191f','#f0f4fa','#384351','#50647b',...colors]
+}
+const palettes = structuredClone(defaults)
+const sample = {upper:4,chest:5,side:2,front:3,biceps:2,brach:1,abs:2,quads:4,calf:2,soleus:1,
+  traps:2,mid:4,lowerTraps:3,lats:5,cuff:1,rear:2,triceps:4,glutes:4,hams:3,spine:1}
+const initial = {mid:0,lats:0,biceps:1,rear:1,lowerTraps:1,grip:2,abs:2,spine:2}
+let assignment = {...initial}, role = 0, selected = ''
+const cards = []
+const group = document.querySelector('#group')
+for(const [id,label] of Object.entries(labels)) group.add(new Option(label,id))
+const token = name=>'var(--map-'+name+')'
+function paint(){
+  group.value=selected
+  document.querySelector('#apply').disabled=!selected
+  document.querySelector('#apply').textContent=(assignment[selected]===role?'Clear ':'Assign ')+roles[role].toLowerCase()
+  for(const {map,card,edit} of cards){
+    const value = edit ? roles[assignment[selected]] || 'Unassigned' : (sample[selected]||0)+' / 5'
+    card.querySelector('output').textContent=selected ? labels[selected]+' · '+value :
+      edit ? 'Choose a role, then tap to assign or clear' : 'Tap a muscle to inspect intensity'
+    card.querySelectorAll('.legend button').forEach((b,i)=>b.setAttribute('aria-pressed',role===i))
+    map.paint({selected,color:key=>{
+      const r=roles[assignment[key]]
+      if(edit) return r && token(r.toLowerCase())
+      return sample[key] && token('heat'+sample[key])
+    }})
+  }
+}
+function choose(key,edit){
+  selected=key
+  if(edit && key){
+    if(assignment[key]===role) delete assignment[key]
+    else assignment[key]=role
+  }
+  paint()
+}
+function swatch(name){return '<i style="--swatch:'+token(name)+'"></i>'}
+for(const theme of Object.keys(defaults)){
+  for(const edit of [false,true]){
+    const card=document.createElement('article')
+    const mode=edit?'Assignment':'Heatmap'
+    card.dataset.theme=theme.toLowerCase()
+    card.innerHTML='<div class="row"><h2>'+mode+'</h2><span class="tag">'+theme+'</span></div>'+
+      '<div class="canvas"></div><div class="legend"></div><output></output>'
+    document.querySelector('section').append(card)
+    const legend=card.querySelector('.legend')
+    if(edit) roles.forEach((label,i)=>{
+      const button=document.createElement('button')
+      button.innerHTML=swatch(label.toLowerCase())+label
+      button.onclick=()=>{role=i;paint()}
+      legend.append(button)
+    })
+    else legend.innerHTML='Low '+[1,2,3,4,5].map(n=>swatch('heat'+n)).join('')+' High'
+    const map=mount(card.querySelector('.canvas'),{select:key=>choose(key,edit)})
+    cards.push({map,card,theme,edit,mode})
+  }
+}
+group.onchange=()=>choose(group.value,false)
+document.querySelector('#apply').onclick=()=>choose(selected,true)
+document.querySelector('#reset').onclick=()=>{assignment={...initial};role=0;choose('',false)}
+document.querySelector('#customize').onclick=()=>{
+  const editor=document.querySelector('#themes')
+  editor.open=true
+  editor.scrollIntoView()
+}
+
+function save(filename,content,type){
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([content],{type}))
+  link.download=filename
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),10000)
+}
+function vars(theme){
+  return tokens.map((t,i)=>['--map-'+t,palettes[theme][i]])
+}
+function update(theme){
+  for(const entry of cards.filter(c=>c.theme===theme)){
+    for(const [name,value] of vars(theme)) entry.card.style.setProperty(name,value)
+  }
+}
+function exportMap({map,mode,theme}){
+  const svg=map.svg.cloneNode(true)
+  svg.setAttribute('width',1120)
+  svg.setAttribute('height',1254)
+  svg.style.cssText='background:var(--map-surface)'
+  for(const [name,value] of vars(theme)) svg.style.setProperty(name,value)
+  svg.querySelectorAll('path').forEach(node=>node.style.removeProperty('cursor'))
+  save('setlog-'+theme+'-'+mode+'.svg',new XMLSerializer().serializeToString(svg),'image/svg+xml')
+}
+for(const theme of Object.keys(palettes)){
+  const panel=document.createElement('div')
+  panel.innerHTML='<h3>'+theme+'</h3><div class="palette"></div><nav></nav>'
+  const grid=panel.querySelector('.palette')
+  for(const [i,name] of tokens.entries()){
+    const label=document.createElement('label')
+    const input=document.createElement('input')
+    input.type='color'
+    input.value=palettes[theme][i]
+    input.oninput=()=>{palettes[theme][i]=input.value;update(theme)}
+    label.append(input,name.replace('heat','heat ').replace(/^./,m=>m.toUpperCase()))
+    grid.append(label)
+  }
+  function action(text,fn){
+    const button=document.createElement('button')
+    button.textContent=text
+    button.onclick=fn
+    panel.querySelector('nav').append(button)
+  }
+  action('Restore '+theme.toLowerCase(),()=>{
+    palettes[theme]=[...defaults[theme]]
+    grid.querySelectorAll('input').forEach((input,i)=>input.value=palettes[theme][i])
+    update(theme)
+  })
+  for(const entry of cards.filter(c=>c.theme===theme)){
+    action('Save '+entry.mode.toLowerCase()+' SVG',()=>exportMap(entry))
+  }
+  document.querySelector('#editors').append(panel)
+  update(theme)
+}
+document.querySelector('#css').onclick=()=>save('setlog-map.css',
+  Object.keys(palettes).map(theme=>'[data-theme="'+theme.toLowerCase()+'"] {\n'+
+    vars(theme).map(([k,v])=>'  '+k+': '+v+';').join('\n')+'\n}\n').join('\n'),'text/css')
+paint()
+</script>
+</html>

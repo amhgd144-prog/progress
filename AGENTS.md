@@ -1,5 +1,7 @@
 # Working on Setlog Duo
 
+For each completed update, run the checks below, review the diff, commit only the requested changes, and push to origin (amhgd144-prog/setlog-duo) unless the user asks to hold. Verify the remote commit and report any failed push. Never force-push or include personal exports.
+
 Read README.md and docs/FEATURES.md. Identify the requested behavior, affected modules and tests before editing. Only implement the current request. Roadmap ideas need an explicit request. Preserve all unrelated features. Treat docs/upstream/ as historical material for another version.
 
 - Keep the app static, offline, private and mobile-first. Bundle assets locally. Keep vendor code intact and avoid new dependencies. Match existing themes, spacing, one-handed controls and English copy.

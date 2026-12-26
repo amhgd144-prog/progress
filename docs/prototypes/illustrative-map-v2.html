@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Setlog Duo · Muscle placement review</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#eef2f7; color:#172841; font:15px system-ui,sans-serif }
+main { margin:auto; max-width:1100px; padding:16px; display:grid; gap:20px; grid-template-columns:1fr 290px }
+figure { margin:0; position:relative; align-self:start; border-radius:18px; overflow:hidden }
+img { width:100%; display:block }
+i { position:absolute; width:clamp(9px,1.5vw,16px); aspect-ratio:1; border-radius:50%; background:#ff762e; border:2px solid white; box-shadow:0 0 0 1px #673515; transform:translate(-50%,-50%) }
+small { color:#235faf; font-weight:700; letter-spacing:1.5px }
+h1 { font-size:25px; margin:6px 0 18px }
+select { display:block; margin-top:8px; width:100%; font:inherit; color:inherit; background:white; padding:12px; border-radius:10px; border:1px solid #b9c5d3 }
+p { line-height:1.5 }
+@media(max-width:760px) { main { grid-template-columns:1fr } h1 { font-size:20px } }
+</style>
+<main>
+<figure><img src="illustrative-map-v2.png" width="1254" alt="Front and rear muscle map"></figure>
+<div>
+<small>SETLOG DUO · STUDY 02</small>
+<h1>Muscle placement</h1>
+<label>Review 30 groups<select><option value="">Unmarked artwork</option></select></label>
+<p aria-live="polite"></p>
+<p>Dots mark proposed locations on both sides. Several shapes can belong to one group. The final tap areas are still under review.</p>
+</div>
+</main>
+<script>
+// Landmark coordinates in the 1254 px artwork, mirrored around each figure's center.
+const points = {
+  upper:[315,254], chest:[303,316], serratus:[277,386],
+  front:[235,265], side:[186,301], rear:[762,261],
+  traps:[860,204], lowerTraps:[872,350], mid:[850,286],
+  lats:[819,397], spine:[879,476], ql:[860,512], cuff:[797,317],
+  biceps:[209,381], brach:[169,513], triceps:[739,380],
+  flex:[198,484], ext:[695,516], grip:[141,645],
+  abs:[331,435], oblique:[281,519], hip:[301,594],
+  glutes:[838,604], outer:[795,541], inner:[326,654],
+  quads:[285,686], hams:[828,752], calf:[797,960],
+  soleus:[793,1045], shin:[262,970]
+}
+const notes = {
+  ql:'Deep muscle. The small area next to each spinal erector is an approximate projection.',
+  grip:'The hand is a proxy for grip. The finger flexors also involve the forearm.',
+  cuff:'The rear shoulder marks the group. Some rotator cuff muscles are hidden.',
+  hip:'The front hip crease represents the group, including deeper muscles.',
+  mid:'The central band represents mid back. The bands above and below it share borders with the traps.',
+  brach:'The outer forearm marks the brachioradialis. The same group includes brachialis in the upper arm.',
+  shin:'Use the outer front of the shin. The inner calf silhouette belongs to a different group.'
+}
+
+const labels = {
+  "upper": "Upper chest",
+  "chest": "Chest",
+  "serratus": "Serratus anterior",
+  "front": "Front delts",
+  "side": "Side delts",
+  "rear": "Rear delts",
+  "traps": "Upper traps",
+  "lowerTraps": "Lower traps",
+  "mid": "Mid back",
+  "lats": "Lats",
+  "spine": "Spinal erectors",
+  "ql": "Quadratus lumborum",
+  "cuff": "Rotator cuff",
+  "biceps": "Biceps",
+  "brach": "Brachialis / brachioradialis",
+  "triceps": "Triceps",
+  "flex": "Wrist flexors",
+  "ext": "Wrist extensors",
+  "grip": "Grip / finger flexors",
+  "abs": "Abs",
+  "oblique": "Obliques",
+  "hip": "Hip flexors",
+  "glutes": "Gluteus maximus",
+  "outer": "Hip abductors",
+  "inner": "Adductors",
+  "quads": "Quadriceps",
+  "hams": "Hamstrings",
+  "calf": "Gastrocnemius",
+  "soleus": "Soleus",
+  "shin": "Tibialis anterior"
+}
+const menu = document.querySelector('select')
+for (const [key,name] of Object.entries(labels)) menu.add(new Option(name,key))
+menu.onchange = () => {
+  document.querySelectorAll('i').forEach(dot=>dot.remove())
+  document.querySelector('p').textContent = notes[menu.value] || ''
+  if (!menu.value) return
+  const [x,y] = points[menu.value]
+  const center = x < 627 ? 359 : 890
+  for (const left of [x,2*center-x]) {
+    const dot = document.createElement('i')
+    dot.style.left = left/1254*100+'%'
+    dot.style.top = y/1254*100+'%'
+    document.querySelector('figure').append(dot)
+  }
+}
+</script>
+</html>
